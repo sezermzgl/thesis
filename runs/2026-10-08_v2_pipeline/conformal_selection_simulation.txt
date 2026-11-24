@@ -1,0 +1,5 @@
+Score model: cancer Beta(4, 3), benign Beta(2, 4); AUC 0.825
+5000 repetitions, calibration 524, test 438, prevalence 35%
+
+auto-benign: target q = 5%; mean false discovery proportion 4.67% (standard error 0.04%); something selected in 98% of repetitions; mean share selected 22.7%; single repetition above q in 44%
+auto-malignant: target q = 20%; mean false discovery proportion 19.25% (standard error 0.12%); something selected in 96% of repetitions; mean share selected 13.4%; single repetition above q in 50%

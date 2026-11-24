@@ -7,7 +7,8 @@
 Thyroid nodules are common and most of them are benign. Ultrasound is the first examination, and
 risk systems such as ACR TI-RADS~\citep{tessler2017} score a nodule from its appearance:
 composition, echogenicity, shape (in particular a taller-than-wide shape), margin and echogenic
-foci. The score and the size of the nodule decide whether a fine-needle aspiration (FNA) is
+foci. (TI-RADS: Thyroid Imaging Reporting and Data System of the American College of Radiology,
+ACR.) The score and the size of the nodule decide whether a fine-needle aspiration (FNA) is
 recommended. The cytology of the aspirate, and surgery where needed, establish the diagnosis.
 
 FNA is the reference standard but it is invasive and uses clinical resources, and many aspirated
@@ -21,7 +22,8 @@ mistakes.
 Radiomics describes a region of an image with many hand-crafted, quantitative features: shape
 (size, elongation, roundness, outline), first-order statistics of the intensities inside the
 region, and texture features computed from matrices that count how grey levels are arranged
-(co-occurrence, run lengths, size zones, dependences, neighbourhood differences). PyRadiomics is a
+(the grey-level co-occurrence, run-length, size-zone, dependence and neighbourhood
+grey-tone difference matrices: GLCM, GLRLM, GLSZM, GLDM and NGTDM). PyRadiomics is a
 widely used open implementation~\citep{vangriethuysen2017}. Texture features depend on how the
 intensities are discretised into grey levels, and shape features depend on the physical scale of
 the image; both matter for TN3K (Section~\ref{sec:methods-extraction}).
@@ -34,7 +36,7 @@ preferring those related to the label and unrelated to the features already chos
 \label{sec:bg-llm}
 
 A row of tabular data can be written as text, ``feature name: value'', and given to a pre-trained
-language model. The idea is that the model may link feature names to knowledge acquired in
+large language model (LLM). The idea is that the model may link feature names to knowledge acquired in
 pre-training, which a classical model that sees only a column of numbers cannot do. Fine-tuning
 all weights of a large model is expensive; low-rank adaptation (LoRA)~\citep{hu2022lora} trains
 small added matrices instead, and QLoRA~\citep{dettmers2023qlora} does so on a 4-bit copy of the
@@ -44,9 +46,9 @@ frozen model, which makes 7B-parameter models trainable on a single mid-range GP
 
 Ra et al.~\citep{ra2025} apply this idea to mammography. They extract 67 PyRadiomics features
 (shape, first-order, GLCM, GLSZM) from segmented masses, select 8 with mRMR, write them as
-sentences, and fine-tune Llama-2-7B with LoRA (rank 16) and a classification head. On VinDr-Mammo
-(235 test images) their model reaches AUC 0.700 against 0.605--0.727 for classical and tabular
-baselines; on INbreast, after retraining on half of the data, 0.862. They also report that
+sentences, and fine-tune Llama-2-7B with LoRA (rank 16) and a classification head. On
+VinDr-Mammo~\citep{nguyen2023vindr} (235 test images) their model reaches AUC 0.700 against 0.605--0.727 for classical and tabular
+baselines; on INbreast~\citep{moreira2012inbreast}, after retraining on half of the data, 0.862. They also report that
 replacing the feature names with generic labels lowers performance, and that their model can be
 extended to a new feature set without retraining from scratch. This thesis adapts their pipeline
 to thyroid ultrasound; a critical reading of their evaluation is given in
@@ -67,7 +69,9 @@ decide~\citep{geifman2017}. Learn then Test (LTT)~\citep{angelopoulos2021ltt} ge
 set of risks, written as expected losses, can be controlled by testing candidate parameters as
 hypotheses on calibration data, with a guarantee that holds with probability $1 - \delta$. Conformal
 risk control~\citep{angelopoulos2024crc} bounds the expected value of a monotone loss, such as the
-share of positives that are missed. All of these assume exchangeability. When the test data are
+share of positives that are missed. Conformal prediction and conformal risk control assume that
+calibration and new data are exchangeable; LTT with binomial $p$-values, as used in this thesis,
+assumes that they are independent and identically distributed (i.i.d.). When the test data are
 shifted, weighted versions can restore the guarantee under covariate shift~\citep{tibshirani2019}.
 
 \section{Uncertainty from repeated queries}

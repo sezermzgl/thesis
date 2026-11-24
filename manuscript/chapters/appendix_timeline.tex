@@ -1,0 +1,34 @@
+\chapter{Chronology of the experiments}
+\label{app:timeline}
+
+The experiments were run in the order of Table~\ref{tab:results-timeline}; each answered a question
+raised by the one before.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Experiments. Records are folders in \texttt{runs/}; the consolidated report is
+           \texttt{reports/consolidated\_report\_2026-10-12.md}.}
+  \label{tab:results-timeline}
+  \begin{tabular}{lp{4.3cm}p{6.2cm}}
+    \toprule
+    date & experiment & outcome \\
+    \midrule
+    2 Oct  & Triage layer, run 1: mixed perturbations (official split, v1, 8 features, Qwen2.5-1.5B) & nothing certified; perturbations push the model off its training format \\
+    2 Oct  & Triage layer, run 2: format-preserving perturbations & nothing certified; votes no better than softmax; calibration and official test not exchangeable \\
+    7 Oct  & Error analysis and miss-rate variant (no new training) & errors are stable across queries; miss rate certifiable at 5\% for few nodules \\
+    8 Oct  & Backbone sweep on the official split (Qwen2.5-1.5B retrained, Qwen2.5-7B) & 7B not better \\
+    8 Oct  & Pooled split; image quality control; XGBoost & exchangeability restored; feature problems found \\
+    8--9 Oct & v2 features; LLM runs A--F on the pooled split & v2 helps (+0.05 AUC in run D; +0.03 over three seeds, Section~\ref{sec:results-ablation}); format and size results \\
+    9 Oct  & Llama-2-7B with the settings of Ra et al.\ (run G); rich format (run H) & neither helps \\
+    9--10 Oct & TI-RADS-motivated features (runs I, J, K) & largest gain of all changes; seventh feature and rich format add nothing \\
+    11 Oct & Qwen2.5-7B at a lower learning rate, with TI-RADS features (run L) & clearly worse than 1.5B \\
+    12 Oct & Seed repeats with and without TI-RADS features (runs M--P); fusion with XGBoost; conformal checks & TI-RADS gain confirmed; the language model adds nothing to XGBoost; Mondrian coverage holds over re-splits \\
+    13 Oct & Learn-then-Test design with validation quantiles; peritumoral features & auto-malignant certified in 99\% of re-splits; ring features add nothing \\
+    24 Oct & Pearson against Spearman correlation in feature selection & half of the features change, the AUC does not \\
+    3 Nov  & Ablation with XGBoost (split, features, TI-RADS; 20 pooled splits); conformal selection & TI-RADS is the robust gain; feature gains do not reach the official test source \\
+    4 Nov  & Ablation with the language model (four settings, three seeds) & same pattern as XGBoost \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+

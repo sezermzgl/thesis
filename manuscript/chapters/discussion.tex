@@ -4,8 +4,8 @@
 \section{Why no decision is certified}
 \label{sec:disc-ltt}
 
-The triage layer works as designed, and its statistical code reproduces the worked example of the
-design exactly. Two quantities decide whether an auto-benign group can be certified at 5\%:
+The triage layer works as designed: its statistical code passes unit tests against hand-computed
+cases, and on simulated scores it controls the error rates it targets. Two quantities decide whether an auto-benign group can be certified at 5\%:
 
 \begin{itemize}
   \item \textbf{Purity:} how few cancers fall among the lowest-scored nodules. This depends on the
@@ -28,21 +28,37 @@ the strictest candidate, where only a handful of nodules fall, and stops at the 
 For the auto-malignant side of XGBoost this blocks a threshold that would pass on its own. A
 sequence that starts where the evidence is, with candidates at quantiles of the validation scores
 ordered by their validation $p$-values, keeps the guarantee and turns the auto-malignant side from
-almost never certified into certified in 99\% of re-splits for the seed-averaged language model
-(Section~\ref{sec:results-ltt-design}). On the auto-benign side no design helps: there the limit
+almost never certified into certified in 99\% of re-splits for the seed-averaged language model,
+though only in 8--38\% for the other models (Section~\ref{sec:results-ltt-design}). This design was
+specified after the exploratory analysis of the same data and needs confirmation on new data. On the auto-benign side no design helps: there the limit
 is the model.
 
 Lowering the requirement is a fourth lever. The miss-rate variant and Mondrian split conformal
 prediction give a guarantee of a different kind, on the share of cancers missed rather than on
-each benign call, and both hold: over 4,000 re-splits of calibration and test, the Mondrian
-coverage of cancers averages 0.950--0.951, as the theory says. But the group they call benign
+each benign call, and both are attained on the main split; over 4,000 re-splits of calibration and
+test with the model fixed, the Mondrian coverage of cancers averages 0.950--0.951, as the theory
+predicts. Such re-splits check the implementation on a fixed pool of nodules; they are not
+evidence about new patients. But the group they call benign
 still contains about 10\% cancers for the language model and 6\% for XGBoost, against a 35\%
-prevalence. In ACR TI-RADS terms, a 5--20\% risk is that of a TR4 nodule, for which FNA is still
+prevalence. In ACR TI-RADS terms, a 5--20\% risk is that of a TR4 (moderately suspicious) nodule, for which FNA is still
 recommended above a size threshold~\citep{tessler2017}. These rules are statistically valid, but
 they would not justify skipping a biopsy: \emph{a valid guarantee is not the same as a safe
 decision}. Which guarantee is clinically meaningful depends on how a rule will be used, and a
 guarantee of the weaker kind should be presented with the share of cancers it leaves among its
 benign calls.
+
+Changing the kind of guarantee instead of its target is a fifth lever. Conformal selection bounds
+the false discovery rate, the expected share of cancers among the benign calls, rather than the
+risk $R_1$ of a fixed threshold with high probability (Section~\ref{sec:results-cs}). With XGBoost
+it makes automatic benign decisions for about 15\% of the nodules, with a mean false discovery
+proportion of 4.3\%, where Learn
+then Test makes none. The price is visible in the same re-splits: a single split exceeds 5\% almost
+half of the time, so the promise describes a long run of calibrations, not the one a clinic would
+use. For the language model the method rarely selects anything, for the reason that blocks Learn
+then Test: too few test nodules score below all calibration cancers. The two guarantees are
+complementary rather than ranked. Learn then Test answers whether a given rule can be trusted;
+conformal selection answers how a procedure behaves on average, and needs to be reported with the
+spread of its errors.
 
 The errors that block the guarantee are stable. Most wrong benign calls stay wrong under noise
 and under feature removal, so asking the model again does not reveal them. One possible reason is
@@ -51,18 +67,37 @@ results disagree with the ultrasound appearance~\citep{gong2022acl}. A malignant
 benign on ultrasound cannot be recognised from image features alone, by any model. This is a
 hypothesis; it has not been tested here.
 
+\section{What the split and the features contributed}
+\label{sec:disc-ablation}
+
+The ablation (Section~\ref{sec:results-ablation}) separates two effects that the sequence of
+experiments had mixed. Pooling and re-splitting the data did not improve the classifier: it made
+the evaluation consistent, so that validation, calibration and test describe the same population.
+On that population both feature changes are real gains, in every one of 20 random splits for
+XGBoost. On the second official source, however, neither gain appears: the validation AUC rises by
+up to 0.10 while the official test AUC falls slightly. The features that describe the nodule more
+precisely also describe the source of the image more precisely, and part of what the models learn
+from them does not carry over.
+
+Two consequences follow. First, the test AUCs of the pooled split are estimates for images like
+those of TN3K, not for a new hospital or device; an external dataset is needed before any number
+in this thesis is read as a statement about new sources. Second, the TI-RADS-motivated features are
+the most robust part of the pipeline: they help both models over seeds and splits, and they absorb
+most of what the revised radiomics extraction adds. Six measurements chosen from clinical
+knowledge carry most of the information that a better generic extraction provides.
+
 \section{What the language model adds}
 \label{sec:disc-llm}
 
 The language model learns from the prompts, and it improves when the features improve: by about
-0.05 AUC with the revised extraction and by about 0.06 with the TI-RADS-motivated features, the
-latter confirmed over three matched seeds. It appears to use the size of the numbers, not only
-their order (Section~\ref{sec:results-format}), and plain-language descriptions of the values do
+0.03 AUC with the revised extraction (over three seeds, with an interval that touches zero) and by
+about 0.06 with the TI-RADS-motivated features, confirmed over three matched seeds. The percentile format suggests, without a significant difference on test, that it uses the size
+of the numbers and not only their order (Section~\ref{sec:results-format}), and plain-language descriptions of the values do
 not help it.
 
 Against XGBoost on the same features it stays about 0.05 AUC behind, and the fusion experiment
-(Section~\ref{sec:results-fusion}) answers the sharper question of whether it knows something
-XGBoost does not: it does not. A stacker given both scores puts all its weight on XGBoost, and the
+(Section~\ref{sec:results-fusion}) addresses the sharper question of whether it knows something
+XGBoost does not: on these features there is no evidence that it does. A stacker given both scores puts all its weight on XGBoost, and the
 two models rank the nodules almost as similarly as two training runs of the language model rank
 them. In this setting the language model is a slower, noisier and weaker route to the ranking a
 tabular model finds directly. Nothing in the experiments indicates that it uses the
@@ -81,27 +116,27 @@ evaluation make this comparison weaker than it looks:
         are called significant, but no test or interval is given.
   \item \textbf{AUC of the baselines.} For all seven scikit-learn baselines, the reported AUC is
         within 0.004 of the accuracy (for example 0.631 and 0.631 for the random forest), while
-        for their own model and for TransTab the AUC is clearly higher than the accuracy (0.700
+        for their own model and for the tabular transformer TransTab the AUC is clearly higher than the accuracy (0.700
         against 0.671). This pattern is expected if the baselines' AUC was computed from 0/1
         predictions, which turns AUC into balanced accuracy. The comparison would then favour the
         language model.
   \item \textbf{Fine-tuning.} Training only the classification head of the frozen model gives an
         AUC of 0.699, against 0.700 with LoRA; without mRMR, head-only training gives 0.710, the
         highest AUC in their ablation table.
-  \item \textbf{Labels.} Their labels are BI-RADS categories (3 benign, 4--6 malignant), that is a
+  \item \textbf{Labels.} Their labels are BI-RADS (Breast Imaging Reporting and Data System) categories (3 benign, 4--6 malignant), that is a
         radiologist's assessment of the image, not a biopsy result.
   \item \textbf{Size and uncertainty.} The internal test set has 235 images and the external one
         about 55 after half of INbreast was used for retraining. No intervals are reported, a
         single run is shown, and the model was trained for over 500 epochs and selected on
-        validation. In this work the seed alone moved the test AUC by up to 0.036, more than most
-        of the differences in their tables.
+        validation. In this work the seed alone moved the test AUC by up to about 0.04, more than
+        most of the differences in their tables.
 \end{itemize}
 
 With their backbone and training settings on TN3K (run G: Llama-2-7B, learning rate $10^{-4}$,
 LoRA on all linear layers, 16 features instead of 8), the test AUC is 0.731, below Qwen2.5-1.5B
 (0.754) and XGBoost with the same features (0.805). The results of this thesis support a cautious
-reading of theirs: a language model can classify radiomics prompts, but below a properly evaluated
-tabular model and without adding information to it.
+reading of theirs: a language model can classify radiomics prompts, but in this setting it stays
+below a tabular model evaluated on the same split, without adding information to it.
 
 \section{Limitations}
 \label{sec:disc-limitations}
@@ -118,7 +153,8 @@ tabular model and without adding information to it.
   \item \textbf{Patient overlap.} The pooled split is drawn at image level, so the absolute test
         metrics are likely optimistic for new patients (Section~\ref{sec:data-patients}). The
         conformal guarantees remain valid for new images from the same pool, not for new
-        patients.
+        patients; the positive triage results (the auto-malignant design and the guarantee on
+        missed cancers) are the ones most likely to be optimistic.
   \item \textbf{Single runs.} Apart from the seed repeats of the main comparison, each setting was
         trained once. The seed alone moves the test AUC by up to about 0.04, so single-run
         differences of that size are not interpreted.
@@ -126,9 +162,14 @@ tabular model and without adding information to it.
         images, not patients; they omit training noise and patient clustering and are somewhat
         too narrow. Many comparisons were made without a multiplicity correction; the main
         findings hold across seeds, but borderline single intervals should not be over-read.
-  \item \textbf{Choices informed by results.} Dropping the seventh TI-RADS feature, keeping the
-        decimal format and the validation-ordered LTT were decided after seeing calibration or
-        test results. The main conclusions do not depend on these choices.
+  \item \textbf{Choices informed by results.} Validation, calibration and test results were
+        reported side by side during the experiments, and several choices were made after seeing
+        all three: dropping the seventh TI-RADS feature, keeping the decimal format and run I as
+        the main setting (run K had a slightly higher validation AUC), the validation-ordered LTT
+        and the quantile design, and the decision rules for the peritumoral and Spearman features,
+        which were stated on calibration AUC. The conformal results are therefore calibrated on
+        data that also informed the choice of model. The main conclusions do not depend on these
+        choices, but the positive triage results need confirmation on new data.
   \item \textbf{Hyperparameters.} The learning rate was chosen for the 1.5B model. The 7B Qwen
         model was tried at two learning rates, and Llama-2-7B used the settings of Ra et al.\ but
         5 epochs instead of 500. The large-model runs used one seed each, and the validation AUC of
@@ -138,6 +179,10 @@ tabular model and without adding information to it.
         defined among the automatic decisions, such as $R_1$, depend on prevalence and would be
         easier to meet, and different, in a screening population.
   \item \textbf{One dataset.} All results come from TN3K.
-  \item \textbf{Exploratory analyses.} The miss-rate variant, the validation-ordered LTT and the
-        re-split analysis were added after the main results.
+  \item \textbf{Transfer shown with XGBoost.} The language model was run on the official split with
+        the v1 features only; that the revised and TI-RADS-motivated features do not transfer to
+        the official test source is shown with XGBoost.
+  \item \textbf{Exploratory analyses.} The miss-rate variant, the validation-ordered LTT, the
+        quantile design, the re-split analysis and conformal selection were added after the main
+        results.
 \end{itemize}

@@ -20,16 +20,14 @@ the nodule, written as text, and read by a fine-tuned language model. The approa
 because a language model could use what feature names mean, and because its answers can be
 queried repeatedly to measure how stable they are.
 
-\section{Research questions}
+\section{Aim}
 
-\begin{enumerate}
-  \item[RQ1] How well does a language model classify thyroid nodules from radiomics prompts, and
-             how does it compare with a classical model on the same features?
-  \item[RQ2] Which choices of the pipeline matter: the feature extraction, the way values are
-             written, and the size of the model?
-  \item[RQ3] Can Learn then Test certify automatic decisions at clinically meaningful error rates,
-             and does agreement across perturbed queries help?
-\end{enumerate}
+The aim of this thesis is to build and evaluate such a system on a public thyroid ultrasound
+dataset. Three things are studied: how well a language model classifies thyroid nodules from
+radiomics prompts, compared with a classical model on the same features; which parts of the
+pipeline matter, from the data split and the feature extraction to the format of the prompt and
+the size of the model; and whether Learn then Test can certify automatic decisions at clinically
+meaningful error rates, together with what weaker guarantees can offer where it cannot.
 
 \section{Contributions}
 
@@ -41,25 +39,33 @@ queried repeatedly to measure how stable they are.
         multi-component masks). A pooled split and a revised extraction address them.
   \item Six features computed from TI-RADS signs that are missing from standard radiomics. They
         raise the language model's test AUC by about 0.06 over three matched seeds, more than any
-        other change, and XGBoost's by 0.026.
+        other change, and XGBoost's by about 0.03.
+  \item An ablation that separates the split from the two feature changes: on data from one
+        distribution both feature changes help, and the TI-RADS-motivated features absorb most of
+        the gain of the revised extraction; on the second official source neither gain appears.
   \item A controlled comparison with a tabular model: with the same features the language model
-        stays about 0.05 AUC below XGBoost, a fusion of the two shows it adds no information, and
+        stays about 0.05 AUC below XGBoost, a fusion of the two finds no evidence that it adds
+        information, and
         neither larger backbones, the settings of Ra et al.\ nor plain-language prompts change
         this.
   \item A negative result with its explanation: no automatic decision could be certified at the
         planned error rates, for the language model or for XGBoost, because the cleanest low-risk
         groups are too small or not clean enough, and because the planned order of tests stops at
         near-empty thresholds. Perturbation votes do not beat the softmax probability.
-  \item A map of what is attainable instead: guarantees on missed cancers hold, verified over
-        4,000 re-splits, but leave about 10\% cancers among the automatic benign calls, a risk at
-        which biopsy is still recommended.
+  \item A map of what is attainable instead: guarantees on missed cancers are attainable (for
+        Mondrian split conformal prediction, the coverage averages its target over 4,000
+        re-splits of calibration and test), but leave about 10\% cancers among the automatic benign calls, a risk at
+        which biopsy is still recommended. Conformal selection bounds the share of cancers among
+        the benign calls on average and does so for XGBoost, but a single calibration exceeds the
+        bound about half of the time, and with the language model it rarely selects anything.
 \end{itemize}
 
 \section{Structure of the thesis}
 
 Chapter~\ref{ch:background} introduces the clinical and methodological background.
-Chapter~\ref{ch:data} describes the data, its quality issues and the splits.
-Chapter~\ref{ch:methods} presents the pipeline and the triage layer.
-Chapter~\ref{ch:results} reports the experiments, organised by question, and
-Chapter~\ref{ch:discussion} discusses them. Chapter~\ref{ch:future} lists the ongoing and planned
-work.
+Chapter~\ref{ch:methods} describes the dataset and its splits, the feature engineering, the
+language model, the benchmark and the triage layer. Chapter~\ref{ch:results} reports the selected
+features, the classification performance, an ablation study and the results of the triage layer.
+Chapter~\ref{ch:discussion} discusses them together with the limitations of the work, and
+Chapter~\ref{ch:conclusion} concludes and outlines future work. Appendix~\ref{app:timeline} gives
+the chronology of the experiments.

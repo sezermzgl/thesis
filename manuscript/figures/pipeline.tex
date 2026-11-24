@@ -1,0 +1,93 @@
+% Pipeline overview (TikZ). Included from chapters/methods.tex with \input{figures/pipeline}.
+% Needs \usetikzlibrary{arrows.meta} and amsmath.
+\begin{tikzpicture}[
+    font=\sffamily\fontsize{6.4}{7.7}\selectfont, every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    panel/.style={draw=black!70, rounded corners=6pt, line width=0.6pt},
+    ptitle/.style={fill=white, inner sep=3pt, font=\sffamily\fontsize{8.4}{10}\selectfont\bfseries},
+    box/.style={draw=black!45, fill=black!4, rounded corners=2pt, align=center, inner sep=3pt},
+    fbox/.style={draw=black!45, fill=blue!6, rounded corners=2pt, align=left, inner sep=4pt},
+    tbox/.style={draw=black!45, fill=orange!10, rounded corners=2pt, align=left, inner sep=4pt},
+    arr/.style={-{Stealth[length=2.4mm]}, line width=1.1pt, black!55},
+    lab/.style={font=\sffamily\fontsize{6.4}{7.7}\selectfont\bfseries, align=center},
+]
+
+% ================================================================ panel 1: data
+\draw[panel] (0,0) rectangle (4.1,5.6);
+\node[ptitle] at (2.05,5.6) {Data};
+% schematic ultrasound image: a sector fan on black, with a nodule
+\begin{scope}
+  \clip (0.3,3.25) rectangle (1.9,4.95);
+  \fill[black!88] (0.3,3.25) rectangle (1.9,4.95);
+  \fill[black!50] (1.1,4.95) -- (0.15,3.0) -- (2.05,3.0) -- cycle;
+  \shade[inner color=black!22, outer color=black!62] (1.12,3.85) ellipse (0.30 and 0.38);
+\end{scope}
+% mask
+\fill[black] (2.2,3.25) rectangle (3.8,4.95);
+\fill[white] (3.02,3.85) ellipse (0.30 and 0.38);
+\node[lab] at (1.1,3.0) {image};
+\node[lab] at (3.0,3.0) {nodule mask};
+\node[box, text width=3.55cm] at (2.05,2.2) {TN3K: 3,493 images,\\ biopsy-based labels};
+\node[box, text width=3.55cm] at (2.05,1.25) {quality control: largest\\ mask component, sizes\\ relative to the image};
+\node[box, text width=3.55cm] at (2.05,0.38) {pooled split: train, validation,\\ calibration, test};
+
+% ================================================================ panel 2: feature engineering
+\draw[panel] (4.5,0) rectangle (13.7,5.6);
+\node[ptitle] at (9.1,5.6) {Feature engineering};
+\node[fbox, text width=4.0cm] (rad) at (6.75,3.85)
+  {\textbf{PyRadiomics v2}, inside the mask,\\ 64 grey levels\\[2pt]
+   shape 2D, first order,\\ GLCM, GLRLM, GLSZM, GLDM, NGTDM\\[2pt]
+   \textbf{102 features}};
+\node[tbox, text width=4.0cm] (tir) at (6.75,1.4)
+  {\textbf{TI-RADS-motivated}, nodule and\\ surrounding tissue\\[2pt]
+   taller-than-wide, echogenicity ratio,\\ solidity, margin sharpness,\\ anechoic fraction, echogenic foci\\[2pt]
+   \textbf{6 features}};
+\node[box, text width=1.75cm] (z) at (9.95,3.85) {train-only\\ imputation and\\ z-score};
+\node[box, text width=1.9cm] (f) at (12.2,3.85) {near-duplicate\\ filter, $|r| > 0.95$\\ \textbf{102 $\to$ 54}};
+\node[box, text width=1.9cm] (m) at (12.2,2.45) {mRMR ranking\\ \textbf{54 $\to$ 16}};
+\node[box, text width=2.2cm, fill=black!12] (sel) at (12.2,0.85) {\textbf{22 features}\\ 6 TI-RADS first,\\ then 16 radiomics};
+\draw[arr] (rad) -- (z);
+\draw[arr] (z) -- (f);
+\draw[arr] (f) -- (m);
+\draw[arr] (m) -- (sel);
+\draw[arr] (tir.east |- sel.west) -- node[above, font=\sffamily\fontsize{6.4}{7.7}\selectfont, black!70] {train-only z-score} (sel.west);
+
+% ================================================================ panel 3: classifier
+\draw[panel] (0,-5.6) rectangle (8.6,-0.9);
+\node[ptitle] at (4.3,-0.9) {Classifier};
+\node[box, text width=3.3cm, align=left, fill=white, font=\ttfamily\fontsize{5}{6}\selectfont] (prompt) at (2.0,-2.6)
+  {Classify this thyroid nodule as benign or malignant based on the following standardized
+   radiomic features. The 'Taller Than Wide Ratio' feature is measured at 1.204. The
+   'Solidity' feature is measured at $-$0.871. \dots};
+\node[lab] at (2.0,-3.85) {input text:\\ one sentence per feature};
+\node[box, text width=2.0cm, fill=green!8] (llm) at (5.05,-2.25) {\textbf{Qwen2.5-1.5B}\\ 4-bit, frozen};
+\node[box, text width=2.0cm, fill=yellow!18] (lora) at (5.05,-3.15) {+ LoRA adapters};
+\node[box, text width=1.25cm, fill=red!12, minimum height=1.55cm] (head) at (7.45,-2.7)
+  {linear\\ head\\[3pt] $P(\text{malignant})$};
+\draw[arr] (prompt.east) -- (4.0,-2.6);
+\draw[arr] (6.1,-2.7) -- (head.west);
+\node[box, text width=5.0cm] at (4.3,-4.75) {benchmark: XGBoost on the same 22 features};
+
+% ================================================================ panel 4: triage
+\draw[panel] (9.0,-5.6) rectangle (13.7,-0.9);
+\node[ptitle] at (11.35,-0.9) {Conformal triage};
+\fill[green!28] (9.4,-2.3) rectangle (10.55,-2.55);
+\fill[black!12] (10.55,-2.3) rectangle (12.2,-2.55);
+\fill[red!28] (12.2,-2.3) rectangle (13.25,-2.55);
+\draw[line width=0.8pt, -{Stealth}] (9.4,-2.55) -- (13.4,-2.55);
+\node[font=\sffamily\fontsize{6.4}{7.7}\selectfont] at (12.95,-2.85) {score};
+\draw (10.55,-2.15) -- (10.55,-2.7) node[below] {$t$};
+\draw (12.2,-2.15) -- (12.2,-2.7) node[below] {$u$};
+\node[lab, green!40!black] at (9.98,-1.75) {auto-\\ benign};
+\node[lab, black!60] at (11.38,-1.75) {refer to a\\ clinician};
+\node[lab, red!50!black] at (12.72,-1.75) {auto-\\ malignant};
+\node[box, text width=4.2cm, align=left] at (11.35,-4.3)
+  {thresholds set on the calibration split:\\[2pt]
+   $R_1 \le 5\%$: cancers among\\ \quad auto-benign\\
+   $R_2 \le 20\%$: benign among\\ \quad auto-malignant\\[2pt]
+   Learn then Test, 95\% confidence};
+
+% ================================================================ arrows between panels
+\draw[arr] (4.1,2.8) -- (4.5,2.8);
+\draw[arr] (sel.south) -- (12.2,-0.45) -- (2.0,-0.45) -- (2.0,-0.9);
+\draw[arr] (8.6,-2.7) -- (9.0,-2.7);
+\end{tikzpicture}

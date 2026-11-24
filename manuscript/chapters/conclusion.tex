@@ -1,0 +1,80 @@
+\chapter{Conclusion}
+\label{ch:conclusion}
+
+This thesis adapted a radiomics-to-language-model pipeline to thyroid ultrasound and placed on top
+of it a triage layer that decides automatically only where an error rate can be guaranteed. On
+TN3K, the language model learns from radiomics written as text and improves when its features
+improve; six features computed from TI-RADS signs give the largest and most robust gain, and over
+three seeds the model reaches a test AUC of 0.785. A tabular model on the same features remains
+about 0.05 AUC ahead, and there is no evidence that the language model adds information to it. An ablation over random
+splits shows that the feature gains are real on data from one distribution but do not reach the
+second official source.
+
+For the triage layer, the planned Learn-then-Test procedure certified no automatic decision. A
+revised design, specified after this result, certifies the automatic malignant calls of the
+seed-averaged language model in almost every re-split of calibration and test, a result that still
+needs confirmation on new data, while the automatic benign calls, which require at most 5\% cancers with 95\% confidence,
+remain out of reach of every model tried. Weaker guarantees, on the share of missed cancers or on
+the average share of cancers among the benign calls, are attainable, but they leave enough cancers
+among the benign calls that a biopsy would still be indicated. A valid statistical guarantee is not
+the same as a safe clinical decision; which guarantee is attainable, and what it is worth
+clinically, depends on the quality of the model's lowest scores and on the size of the
+calibration set.
+
+\section{Future work}
+\label{sec:future}
+
+Within the settings tried, the experiments on the classifier give a consistent picture: its
+training noise, the effect of the TI-RADS-motivated features, model size, prompt format and the
+comparison with XGBoost. The main open questions concern the triage layer and the generality of
+the results.
+
+\subsection{Confirming the Learn-then-Test design on new data}
+\label{sec:future-running}
+
+The quantile-based, validation-ordered design certifies the auto-malignant side in 99\% of
+re-splits for the seed-averaged language model (Section~\ref{sec:results-ltt-design}). The
+re-splits keep the trained models and vary only the calibration and test assignment, and the
+design was written after an exploratory result on the same data. Retraining on new random splits,
+or applying the fixed design to a second dataset, would confirm it.
+
+\subsection{Conformal results over several splits}
+
+All conformal numbers come from one calibration set of 524 nodules. The re-split analysis
+(Table~\ref{tab:results-resplit}) varies the calibration and test assignment for a fixed model;
+retraining on several random splits would add the variation of the model itself and would give
+the expected share of cancers among the automatic benign calls with an honest range.
+
+\subsection{Prompt variants not yet run}
+\label{sec:future-prompts}
+
+\begin{itemize}
+  \item \textbf{Meaning without numbers.} The \emph{semantic only} format, which gives the band and
+        the phrase without any number, is implemented. Since the model uses the magnitude of the
+        values, it is expected to lose; it would show how much can be learnt from meaning alone.
+  \item \textbf{TI-RADS features alone.} Phrases such as ``taller than wide'' or ``a more lobulated
+        outline'' are the language of radiology reports. A prompt with the six TI-RADS-motivated
+        features only would test whether meaning helps where the feature names mean something
+        to a language model.
+\end{itemize}
+
+\subsection{Conformal selection}
+
+Conformal selection (Section~\ref{sec:results-cs}) was evaluated with models trained once and fixed
+across re-splits. Its behaviour with retrained models, its weighted versions under distribution
+shift, and the question of how to report an average guarantee alongside the spread of the error in
+a single calibration are open. A model with a cleaner low-score tail would also show whether the
+language model can make automatic benign decisions under this weaker guarantee.
+
+\subsection{A second dataset}
+
+A second thyroid ultrasound dataset, ThyroidXL, will be used separately, not merged with TN3K. It can show whether the gain
+from the TI-RADS-motivated features and the gap between the language model and XGBoost hold on
+other data and, with more calibration nodules, whether the triage guarantee becomes reachable.
+
+\subsection{Inputs a tabular model cannot use}
+
+The fusion experiment shows that the language model adds nothing when it sees the same numbers as
+XGBoost. The case for a language model rests on inputs that a tabular model cannot read, such as
+free-text radiology reports or clinical history. Combining them with the radiomics features is the
+setting in which a language model could contribute information of its own.

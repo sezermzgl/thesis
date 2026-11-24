@@ -65,6 +65,10 @@ Paired bootstrap (2,000 resamples of the same nodules), 95% interval of the AUC 
 | M − O | + TI-RADS features, both seed 1 | [+0.043, +0.121] | [+0.013, +0.098] |
 | N − P | + TI-RADS features, both seed 2 | [+0.041, +0.116] | [+0.026, +0.112] |
 | L − C | + TI-RADS features and LR 5e-5, both Qwen2.5-7B | [−0.031, +0.047] | [−0.062, +0.023] |
+| D − B | features only (v2 vs v1, both filtered) | [+0.010, +0.085] | [+0.017, +0.093] |
+| C − D | model size only (7B vs 1.5B, both v2 filtered) | [−0.078, −0.017] | [−0.072, −0.008] |
+
+The D − B and C − D rows were added on 2026-11-24 from the saved `probs_*.csv` with `paired_bootstrap` of `experiments/hybrid_xgb_llm.py` (2,000 resamples, seed 0); they isolate one change each, which A − B and C − A do not.
 
 Findings:
 

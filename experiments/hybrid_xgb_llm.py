@@ -5,11 +5,14 @@ the preprocessing of the v2 notebook (median imputation and z-scoring fitted on 
 untuned settings of Part B. The two models' per-nodule probabilities are then combined:
 
     mean       average of the two probabilities
-    rank mean  average of the two ranks (insensitive to how each model is calibrated)
+    rank mean  average of the two ranks within each split (insensitive to how each model is
+               calibrated; used for AUC only, see below)
     stacking   logistic regression on the two logits, fitted on validation only
 
 Calibration and test are never used for fitting, so split conformal prediction on top stays valid
-(thresholds from calibration, applied to test). Paired bootstrap intervals compare each model with
+(thresholds from calibration, applied to test). The rank mean is excluded from split conformal
+prediction: it ranks each split against itself, so a test nodule's score depends on the other test
+nodules and calibration and test scores are not on the same scale. Paired bootstrap intervals compare each model with
 XGBoost on the same nodules.
 
     python experiments/hybrid_xgb_llm.py --features radiomics_v2_clinical.csv \
@@ -134,7 +137,7 @@ def main():
     boot = pd.DataFrame(boot)
 
     cp_rows = []
-    for m in models:
+    for m in [m for m in models if m != "rank mean"]:   # rank mean is not a valid conformal score
         c, t = data["calibration"], data["test"]
         q = cp.calibrate_mondrian(cp.softmax_scores(c[m].to_numpy()), c["label"].to_numpy(), (0.10, 0.05))
         r = set_report(cp.prediction_sets(cp.softmax_scores(t[m].to_numpy()), q), t["label"].to_numpy())

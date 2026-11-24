@@ -34,7 +34,7 @@ The notebooks below are kept so that earlier runs stay reproducible.
 
 # Backbone sweep
 
-`model_sweep.py` re-runs the notebook pipeline (Part A prompts, Part B QLoRA fine-tuning) with a different LLM backbone. It then reports classification metrics, the softmax LTT result and the exploratory miss-rate guarantee (report Section 10.3) on the same splits. Each call fine-tunes one model, so long runs can be spread over several sessions.
+`model_sweep.py` re-runs the notebook pipeline (Part A prompts, Part B QLoRA fine-tuning) with a different LLM backbone. It then reports classification metrics, the softmax LTT result and the exploratory miss-rate guarantee (report Section 10.3) on the same splits. Each call fine-tunes one model, so long runs can be spread over several sessions. It covers the official-split sweep only: it has no TI-RADS-motivated features, so the pooled-split runs (A–P, including the main run I) come from `tn3k_v2_pipeline_colab.ipynb`, not from this script.
 
 ## Radiomics v2 (re-extraction)
 
