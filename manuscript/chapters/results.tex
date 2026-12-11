@@ -559,7 +559,7 @@ Qwen2.5-1.5B stays the main model for four reasons. In the one like-for-like com
 against run D: same features, learning rate, epochs and effective batch) the 7B model is lower.
 All three large-model runs fall below the matching 1.5B run. The 1.5B result is stable over three
 seeds (Section~\ref{sec:results-seeds}). And XGBoost on the same features reaches 0.835 while the
-language model adds nothing to it (Section~\ref{sec:results-fusion}), which suggests that the
+fusion finds no evidence that the language model adds to it (Section~\ref{sec:results-fusion}), which suggests that the
 features, rather than the size of the backbone, limit the performance.
 
 \subsection{Peritumoral radiomics}
@@ -822,12 +822,16 @@ Section~\ref{sec:results-splitcp}, and the new design was compared with the plan
         conditioning on certification biases the test share upwards.
 \end{itemize}
 
-Three caveats limit this result. The design was written after the exploratory result on run I,
+Four caveats limit this result. The design was written after the exploratory result on run I,
 and the models were selected on these data. The 99\% is the best of the four models (38\%, 99\%,
 22\% and 8\%), and it is the share of re-splits in which the procedure certifies, not a property
 guaranteed for new data. And the re-splits vary only which of the same 962 nodules calibrate and
-which test, with the model fixed. Confirmation needs new data: retraining on new splits, or a second
-dataset.
+which test, with the model fixed. Finally, the margin to the target is narrow. Above the rule
+$u = 0.833$ of the main split, 4 of 50 calibration nodules are benign (8\%), but 6 of 43 test
+nodules (14\%) and 12 of 44 validation nodules (27\%), above the 20\% target; over the three
+splits together the share is 22 of 137 (16\%). The calibration set certified the rule as it should,
+but it was the most favourable of the three, and the true share may lie close to the target.
+Confirmation needs new data: retraining on new splits, or a second dataset.
 
 \subsection{Guarantee on missed cancers}
 

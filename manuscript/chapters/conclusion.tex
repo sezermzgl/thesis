@@ -68,13 +68,13 @@ language model can make automatic benign decisions under this weaker guarantee.
 
 \subsection{A second dataset}
 
-A second thyroid ultrasound dataset, ThyroidXL, will be used separately, not merged with TN3K. It can show whether the gain
+A second thyroid ultrasound dataset, ThyroidXL~\citep{duong2025thyroidxl}, will be used separately, not merged with TN3K. It can show whether the gain
 from the TI-RADS-motivated features and the gap between the language model and XGBoost hold on
 other data and, with more calibration nodules, whether the triage guarantee becomes reachable.
 
 \subsection{Inputs a tabular model cannot use}
 
-The fusion experiment shows that the language model adds nothing when it sees the same numbers as
+The fusion experiment finds no evidence that the language model adds information when it sees the same numbers as
 XGBoost. The case for a language model rests on inputs that a tabular model cannot read, such as
 free-text radiology reports or clinical history. Combining them with the radiomics features is the
 setting in which a language model could contribute information of its own.
