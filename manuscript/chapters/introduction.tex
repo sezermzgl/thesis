@@ -45,8 +45,7 @@ meaningful error rates, together with what weaker guarantees can offer where it 
         the gain of the revised extraction; on the second official source neither gain appears.
   \item A controlled comparison with a tabular model: with the same features the language model
         stays about 0.05 AUC below XGBoost, a fusion of the two finds no evidence that it adds
-        information, and
-        neither larger backbones, the settings of Ra et al.\ nor plain-language prompts change
+        information, and neither larger backbones, the settings of Ra et al.\ nor plain-language prompts change
         this.
   \item A negative result with its explanation: no automatic decision could be certified at the
         planned error rates, for the language model or for XGBoost, because the cleanest low-risk
@@ -62,10 +61,12 @@ meaningful error rates, together with what weaker guarantees can offer where it 
 
 \section{Structure of the thesis}
 
-Chapter~\ref{ch:background} introduces the clinical and methodological background.
-Chapter~\ref{ch:methods} describes the dataset and its splits, the feature engineering, the
+Chapter~\ref{ch:background} introduces the clinical and methodological background, and
+Chapter~\ref{ch:related} reviews related work and states the gap addressed here.
+Chapter~\ref{ch:dataset} describes the dataset: why it was chosen, what it contains, the problems
+found in it and how it was divided. Chapter~\ref{ch:methods} describes the feature engineering, the
 language model, the benchmark and the triage layer. Chapter~\ref{ch:results} reports the selected
 features, the classification performance, an ablation study and the results of the triage layer.
 Chapter~\ref{ch:discussion} discusses them together with the limitations of the work, and
 Chapter~\ref{ch:conclusion} concludes and outlines future work. Appendix~\ref{app:timeline} gives
-the chronology of the experiments.
+the chronology of the experiments and Appendix~\ref{app:prompt} a complete input text.

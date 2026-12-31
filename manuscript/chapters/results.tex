@@ -149,6 +149,67 @@ sometimes close to 0 (all nodules called benign) and recovered later. Selecting 
 validation AUC hides this from the final AUC, but not from threshold-based measures such as
 sensitivity (run J ends at 0.39).
 
+\subsection{Main models in detail}
+\label{sec:results-detail}
+
+Table~\ref{tab:results-detail} gives more measures for the main models than the AUC. At the
+threshold of 0.5, XGBoost finds 108 of the 152 test cancers and raises 50 false alarms among the
+286 benign nodules; the seed-averaged language model finds 104 and raises 72. Both therefore miss
+about three cancers in ten, and 16--18\% of the nodules they call benign are cancers. Used in this
+way, neither model could replace a biopsy decision. This is the reason for a triage layer that
+sets its own thresholds and may abstain.
+
+\begin{table}[ht]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Main models on the pooled test set (438 images, 152 malignant). AUC with a 95\%
+           bootstrap interval; the other measures except the Brier score use the threshold 0.5.
+           PPV, NPV: positive and negative predictive value.}
+  \label{tab:results-detail}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    model & AUC & sens. & spec. & PPV & NPV & accuracy & Brier \\
+    \midrule
+    XGBoost (22 features) & 0.835 [0.793, 0.874] & 0.711 & 0.825 & 0.684 & 0.843 & 0.785 & 0.158 \\
+    LLM, mean of 3 seeds  & 0.793 [0.746, 0.837] & 0.684 & 0.748 & 0.591 & 0.817 & 0.726 & 0.179 \\
+    LLM run I (seed 42)   & 0.804 [0.757, 0.847] & 0.651 & 0.769 & 0.600 & 0.806 & 0.728 & 0.171 \\
+    LLM run D (no TI-RADS) & 0.754 [0.705, 0.800] & 0.711 & 0.671 & 0.535 & 0.814 & 0.685 & 0.197 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The predicted probabilities are too high on average: 0.41 for XGBoost and 0.45 for the averaged
+language model, against 34.7\% cancers. This is expected from the class weights, which make a cancer
+count for more in training. The scores should be read as a ranking and not as the risk of a nodule.
+The conformal methods need only the ranking or thresholds set on calibration data, and are not
+affected.
+
+\subsection{Performance by official source}
+\label{sec:results-source}
+
+The pooled test set mixes images from the two official sources, 361 from trainval and 77 from the
+official test set. Figure~\ref{fig:results-source} separates them. Every model has a lower AUC on
+the images from the official test source: 0.723 against 0.864 for XGBoost (difference 0.140,
+interval $[0.020, 0.261]$) and 0.718 against 0.821 for the averaged language model (0.103,
+$[-0.020, 0.240]$).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/source_auc}
+  \caption{Test AUC on the pooled split, overall and by official source of the images, with 95\%
+           bootstrap intervals. The group from the official test source has 77 images, 30 of them
+           malignant, so its intervals are wide.}
+  \label{fig:results-source}
+\end{figure}
+
+The group is small and its intervals are wide, but the direction agrees with the ablation of
+Section~\ref{sec:results-ablation}. Pooling did not remove the difficulty of the second source; it
+gave that source a weight of 18\% in the average. The headline AUC of 0.835 thus describes the
+mixture, and performance on images like those of the official test set is lower. The same holds for
+the guarantees of Section~\ref{sec:results-ltt}: they are stated for the mixture and not for each
+source.
+
 \subsection{Comparison with XGBoost}
 \label{sec:results-xgb}
 
@@ -171,7 +232,7 @@ seeds it stays near 0.05.
 
 A smaller AUC does not rule out that the language model carries information XGBoost misses. To
 test this, XGBoost was trained on exactly the 22 features of run I with the same preprocessing,
-and the two models' probabilities were combined (\texttt{experiments/hybrid\_xgb\_llm.py};
+and the two models' probabilities were combined (\texttt{experiments/\allowbreak hybrid\_\allowbreak xgb\_llm.py};
 Table~\ref{tab:results-fusion}). The language model is the average of its three seeds.
 
 \begin{table}[ht]
@@ -204,8 +265,10 @@ Table~\ref{tab:results-fusion}). The language model is the average of its three 
         than from itself.
 \end{itemize}
 
-On these features the fine-tuned language model reproduces a weaker version of the tabular
-model's ranking and carries no information that XGBoost does not already use.
+On these features the fine-tuned language model largely reproduces the tabular model's ranking, less
+accurately, and there is no evidence that it carries information XGBoost does not already use. This
+is not a proof of absence: a small contribution could go undetected with 438 test nodules and a
+stacker fitted on 436.
 
 \section{Ablation study}
 \label{sec:results-ablation-study}
@@ -517,7 +580,7 @@ calibration, but not significantly on test (Table~\ref{tab:results-format}).
         the choice of run I as the main setting was not made on validation alone.
 \end{itemize}
 
-Plain-language meaning gives the model nothing it does not already get from the numbers. The
+There is no evidence that plain-language meaning gives the model anything beyond the numbers. The
 decimal format is kept.
 
 \subsection{Size of the backbone}
@@ -583,8 +646,8 @@ calibration AUC with an interval above zero.
     features & number & val & cal & test \\
     \midrule
     nodule mRMR 16 + TI-RADS                    & 22 & 0.828 & 0.848 & 0.831 \\
-    \quad + ring mRMR 8                         & 30 & 0.832 & 0.851 & 0.834 \\
-    \quad + all ring features                   & 71 & 0.831 & 0.853 & 0.832 \\
+    + ring mRMR 8                         & 30 & 0.832 & 0.851 & 0.834 \\
+    + all ring features                   & 71 & 0.831 & 0.853 & 0.832 \\
     joint mRMR 16 (nodule and ring) + TI-RADS   & 22 & 0.836 & 0.840 & 0.821 \\
     ring mRMR 16 only                           & 16 & 0.699 & 0.671 & 0.693 \\
     \bottomrule
@@ -706,7 +769,19 @@ would pass on their own exist (XGBoost at $u = 0.85$ and $0.80$, the language mo
 but the sequence starts at $u = 0.95$, where only 7 or 8 nodules fall; even with no error at all,
 8 nodules give $p = 0.8^8 \approx 0.17$. The sequence fails there and never reaches them.
 
-To see why the auto-benign side is out of reach, Table~\ref{tab:results-ltt} shows the cleanest
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/auto_benign_evidence}
+  \caption{Why no automatic benign call is certified. The calibration nodules are taken from the
+           lowest score upwards, and the lines count the cancers met on the way. A group could be
+           certified at 5\% only if its line lay within the grey area, which starts at 59
+           nodules without a cancer. Both lines stay above it.}
+  \label{fig:results-evidence}
+\end{figure}
+
+To see why the auto-benign side is out of reach, Figure~\ref{fig:results-evidence} compares the
+cancers among the lowest-scored nodules with the number the test allows, and
+Table~\ref{tab:results-ltt} shows the cleanest
 auto-benign group available in each setting. This is a diagnosis, not a test: the groups are
 defined on the calibration scores. All are far from what LTT needs: 59 nodules without a cancer,
 93 with one or 124 with two (Section~\ref{sec:methods-triage}).
@@ -834,6 +909,7 @@ but it was the most favourable of the three, and the true share may lie close to
 Confirmation needs new data: retraining on new splits, or a second dataset.
 
 \subsection{Guarantee on missed cancers}
+\label{sec:results-miss}
 
 Bounding the share of \emph{all} cancers sent to auto-benign (Section~\ref{sec:methods-miss}) is
 easier, because the evidence comes from all 182 calibration cancers. At 5\% it is certified in

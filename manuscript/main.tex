@@ -52,8 +52,9 @@ calibration and test sources are not exchangeable and that the original features
 pooled split and a revised extraction address both. Six features computed from TI-RADS signs,
 such as the taller-than-wide ratio and the solidity of the outline, give the largest gain: over
 three matched training seeds they raise the test AUC of Qwen2.5-1.5B from 0.726 to 0.785
-($\pm 0.018$). XGBoost on the same features reaches 0.835, and combining the two models adds
-nothing to XGBoost. Larger backbones (Qwen2.5-7B, Llama-2-7B with the settings of Ra et al.) and
+($\pm 0.018$). XGBoost on the same features reaches 0.835, and combining the two models gives no
+evidence that the language model adds to it. On the official TN3K test set, all models of this
+thesis (AUC up to 0.712) stay below published networks that read the image (0.77--0.81). Larger backbones (Qwen2.5-7B, Llama-2-7B with the settings of Ra et al.) and
 alternative prompt formats did not help in the settings tried. An ablation over 20 random splits
 shows that both feature changes help on data from one distribution but not on the second official
 source, and that the TI-RADS-motivated features absorb most of the gain of the revised extraction.
@@ -63,8 +64,9 @@ small or not clean enough for the evidence required, and the planned order of te
 thresholds that hold too few nodules. A revised design, specified after this exploratory
 analysis, takes the candidate thresholds from quantiles of the validation scores; over 2,000
 re-splits of calibration and test it certifies the automatic malignant calls in 99\% of them for
-the seed-averaged language model (8--38\% for the other models), while the automatic benign calls
-remain out of reach. Guarantees on the share of missed cancers, from split conformal prediction
+the seed-averaged language model (8--38\% for the other models), with a narrow margin to the 20\% target
+(16\% benign nodules over validation, calibration and test), while the automatic benign calls remain
+out of reach. Guarantees on the share of missed cancers, from split conformal prediction
 and a variant of Learn then Test, are attainable; for Mondrian split conformal prediction the
 coverage averages its target over 4,000 re-splits. About 10\% of the automatic benign calls are
 then still cancers (6\% with XGBoost).
@@ -78,6 +80,8 @@ Which guarantee is attainable, and what it is worth clinically, are the main res
 \mainmatter
 \include{chapters/introduction}
 \include{chapters/background}
+\include{chapters/related_work}
+\include{chapters/dataset}
 \include{chapters/methods}
 \include{chapters/results}
 \include{chapters/discussion}

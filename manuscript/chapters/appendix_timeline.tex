@@ -18,17 +18,29 @@ raised by the one before.
     2 Oct  & Triage layer, run 2: format-preserving perturbations & nothing certified; votes no better than softmax; calibration and official test not exchangeable \\
     7 Oct  & Error analysis and miss-rate variant (no new training) & errors are stable across queries; miss rate certifiable at 5\% for few nodules \\
     8 Oct  & Backbone sweep on the official split (Qwen2.5-1.5B retrained, Qwen2.5-7B) & 7B not better \\
-    8 Oct  & Pooled split; image quality control; XGBoost & exchangeability restored; feature problems found \\
+    8 Oct  & Pooled split; image quality control; XGBoost & no evidence against exchangeability in the pooled split; feature problems found \\
     8--9 Oct & v2 features; LLM runs A--F on the pooled split & v2 helps (+0.05 AUC in run D; +0.03 over three seeds, Section~\ref{sec:results-ablation}); format and size results \\
     9 Oct  & Llama-2-7B with the settings of Ra et al.\ (run G); rich format (run H) & neither helps \\
-    9--10 Oct & TI-RADS-motivated features (runs I, J, K) & largest gain of all changes; seventh feature and rich format add nothing \\
+    9--10 Oct & TI-RADS-motivated features (runs I, J, K) & largest gain of all changes; no gain from a seventh feature or the rich format \\
     11 Oct & Qwen2.5-7B at a lower learning rate, with TI-RADS features (run L) & clearly worse than 1.5B \\
     12 Oct & Seed repeats with and without TI-RADS features (runs M--P); fusion with XGBoost; conformal checks & TI-RADS gain confirmed; no evidence that the language model adds to XGBoost; Mondrian coverage holds over re-splits \\
-    13 Oct & Learn-then-Test design with validation quantiles; peritumoral features & auto-malignant certified in 99\% of re-splits; ring features add nothing \\
+    13 Oct & Learn-then-Test design with validation quantiles; peritumoral features & auto-malignant certified in 99\% of re-splits; no measurable gain from ring features \\
     24 Oct & Pearson against Spearman correlation in feature selection & half of the features change, the AUC does not \\
     3 Nov  & Ablation with XGBoost (split, features, TI-RADS; 20 pooled splits); conformal selection & TI-RADS is the robust gain; feature gains do not reach the official test source \\
     4 Nov  & Ablation with the language model (four settings, three seeds) & same pattern as XGBoost \\
+    31 Dec & Breakdown of the pooled test set by official source (no new training) & lower AUC on images from the official test source \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+\chapter{A complete input text}
+\label{app:prompt}
+
+The following is the full prompt of one validation nodule in the main setting (22 features, decimal
+format), as printed by the training notebook. The language model receives this text and nothing
+else; it sees neither the image nor the mask.
+
+\begin{quote}\small
+Classify this thyroid nodule as benign or malignant based on the following standardized radiomic
+features. The 'Taller Than Wide Ratio' feature is measured at 1.358. The 'Echogenicity Ratio' feature is measured at 0.164. The 'Punctate Foci Density' feature is measured at $-$0.301. The 'Solidity' feature is measured at 0.384. The 'Margin Sharpness' feature is measured at $-$1.203. The 'Anechoic Fraction' feature is measured at $-$0.425. The 'Major Axis Length Relative' feature is measured at 1.797. The 'Small Area Low Gray Level Emphasis' feature is measured at $-$0.336. The 'Elongation' feature is measured at 1.913. The 'Pixel Surface Relative' feature is measured at 3.579. The 'Range' feature is measured at 1.085. The 'Perimeter Surface Ratio Relative' feature is measured at $-$1.127. The 'Dependence Variance' feature is measured at 0.249. The 'Mean Absolute Deviation' feature is measured at 0.695. The 'Idm' feature is measured at 0.270. The 'Sphericity' feature is measured at 1.089. The 'Dependence Non Uniformity Normalized' feature is measured at $-$0.654. The 'Dependence Non Uniformity' feature is measured at 1.054. The 'Maximum Probability' feature is measured at $-$0.469. The 'Size Zone Non Uniformity' feature is measured at 2.697. The 'Zone Entropy' feature is measured at 0.562. The 'Size Zone Non Uniformity Normalized' feature is measured at $-$0.518.
+\end{quote}

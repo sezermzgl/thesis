@@ -1,88 +1,207 @@
-\chapter{Background and related work}
+\chapter{Background}
 \label{ch:background}
 
-\section{Thyroid nodules, TI-RADS and the reference standard}
+This chapter introduces the clinical problem and the methods the thesis builds on. Published work
+on the same problem is reviewed separately in Chapter~\ref{ch:related}, and the dataset in
+Chapter~\ref{ch:dataset}.
+
+\section{Thyroid nodules in the clinic}
 \label{sec:bg-thyroid}
 
-Thyroid nodules are common and most of them are benign. Ultrasound is the first examination, and
-risk systems such as ACR TI-RADS~\citep{tessler2017} score a nodule from its appearance:
-composition, echogenicity, shape (in particular a taller-than-wide shape), margin and echogenic
-foci. (TI-RADS: Thyroid Imaging Reporting and Data System of the American College of Radiology,
-ACR.) The score and the size of the nodule decide whether a fine-needle aspiration (FNA) is
-recommended. The cytology of the aspirate, and surgery where needed, establish the diagnosis.
+\subsection{A common finding that is rarely cancer}
 
-FNA is the reference standard but it is invasive and uses clinical resources, and many aspirated
-nodules turn out benign. A system that could clear clearly benign nodules with a known error
-rate, and pass all doubtful ones to a clinician, would reduce this load without hiding its
-mistakes.
+A thyroid nodule is a lump inside the thyroid gland that looks different from the tissue around
+it. Nodules are very common: they are detected in up to 65\% of the general population, often
+during imaging done for another reason, and only about 10\% of them harbour a clinically
+significant cancer~\citep{durante2018}. The clinical task is therefore one of selection: to find
+the few nodules that need treatment without submitting all the others to invasive tests.
+
+Errors in both directions have a cost. A missed cancer delays treatment. An unnecessary biopsy or
+operation burdens a patient with a harmless nodule, and part of the worldwide rise in thyroid
+cancer diagnoses has been attributed to overdiagnosis, the detection of tumours that would never
+have caused harm~\citep{vaccarella2016}. A system that supports this decision should state how
+often it is wrong in each direction, which is the subject of this thesis.
+
+\subsection{Ultrasound and ACR TI-RADS}
+\label{sec:bg-tirads}
+
+Ultrasound is the first examination of a nodule. In a B-mode image, brightness (echogenicity)
+reflects how strongly the tissue returns sound: fluid is black (anechoic), many cancers are darker
+than normal thyroid tissue (hypoechoic), and calcifications appear as bright spots. Solid
+composition, hypoechogenicity, irregular margins and microcalcifications are suspicious, whereas a
+cystic or spongiform appearance suggests a benign nodule~\citep{durante2018}.
+
+Risk systems turn these signs into a recommendation. The one used as a reference in this thesis is
+the Thyroid Imaging Reporting and Data System of the American College of Radiology (ACR
+TI-RADS)~\citep{tessler2017}. The radiologist assigns points in five categories
+(Table~\ref{tab:bg-tirads}); the total gives a level from TR1 (benign) to TR5 (highly suspicious),
+and the level together with the size of the nodule decides whether a biopsy is recommended
+(Table~\ref{tab:bg-tirads-levels}).
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The five ACR TI-RADS categories~\citep{tessler2017} and the points they give. The last
+           column names the feature of this thesis motivated by each category
+           (Section~\ref{sec:methods-clinical}).}
+  \label{tab:bg-tirads}
+  \begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.3cm}}
+    \toprule
+    category & signs (points) & feature in this thesis \\
+    \midrule
+    composition    & cystic or spongiform (0), mixed cystic and solid (1), solid (2) & anechoic fraction \\
+    echogenicity   & anechoic (0), hyper- or isoechoic (1), hypoechoic (2), very hypoechoic (3) & echogenicity ratio \\
+    shape          & wider than tall (0), taller than wide (3) & taller-than-wide ratio \\
+    margin         & smooth or ill-defined (0), lobulated or irregular (2), extrathyroidal extension (3) & solidity, margin sharpness \\
+    echogenic foci & none or large comet-tail artefacts (0), macrocalcifications (1), peripheral calcifications (2), punctate foci (3) & punctate foci density \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{ACR TI-RADS levels, their approximate cancer risk and the size from which fine-needle
+           aspiration (FNA) is recommended~\citep{tessler2017}.}
+  \label{tab:bg-tirads-levels}
+  \begin{tabular}{llrrr}
+    \toprule
+    level & meaning & points & cancer risk & FNA from \\
+    \midrule
+    TR1 & benign                & 0          & $\le 2\%$   & no FNA \\
+    TR2 & not suspicious        & 2          & $\le 2\%$   & no FNA \\
+    TR3 & mildly suspicious     & 3          & 5\%         & 2.5 cm \\
+    TR4 & moderately suspicious & 4--6       & 5--20\%     & 1.5 cm \\
+    TR5 & highly suspicious     & 7 or more  & $\ge 20\%$  & 1.0 cm \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The signs are read by eye, and readers differ. In a study with eight radiologists, agreement was
+substantial for shape ($\kappa = 0.61$) but only fair for margin and for most types of echogenic
+foci ($\kappa$ between 0.25 and 0.39)~\citep{hoang2018}. This is one motivation for measuring such
+signs from the image instead.
+
+\subsection{Fine-needle aspiration and what the label means}
+\label{sec:bg-fna}
+
+When a nodule is suspicious, cells are taken from it with a thin needle (fine-needle aspiration,
+FNA) and examined under the microscope. The result is reported in the six categories of the
+Bethesda system: nondiagnostic, benign, atypia of undetermined significance, follicular neoplasm,
+suspicious for malignancy and malignant, each with an implied risk of
+malignancy~\citep{ali2023}. The final proof is the histology of the tissue removed in surgery,
+which most benign nodules never undergo.
+
+FNA is the clinical reference, but it is not free of error or doubt. About 20--30\% of biopsies
+are indeterminate~\citep{durante2018}. In a meta-analysis of 25,445 aspirations, judged on the
+quarter of cases that were later operated on, cytology had a sensitivity of 97\% and a specificity
+of 51\% when all categories from follicular neoplasm upwards are counted as
+positive~\citep{bongiovanni2012}. A model trained on cytology labels therefore inherits a certain
+amount of label error, and cannot be shown to be better than that reference.
 
 \section{Radiomics}
 \label{sec:bg-radiomics}
 
-Radiomics describes a region of an image with many hand-crafted, quantitative features: shape
-(size, elongation, roundness, outline), first-order statistics of the intensities inside the
-region, and texture features computed from matrices that count how grey levels are arranged
-(the grey-level co-occurrence, run-length, size-zone, dependence and neighbourhood
-grey-tone difference matrices: GLCM, GLRLM, GLSZM, GLDM and NGTDM). PyRadiomics is a
-widely used open implementation~\citep{vangriethuysen2017}. Texture features depend on how the
-intensities are discretised into grey levels, and shape features depend on the physical scale of
-the image; both matter for TN3K (Section~\ref{sec:methods-extraction}).
+Radiomics converts a region of a medical image into many quantitative features that can be analysed
+like any other table of data~\citep{gillies2016}. The features are defined by formulas in advance,
+not learned from the images. Three groups are used here:
 
-Radiomics yields many correlated features for a modest number of cases, so a feature selection
-step is usual. Minimum-redundancy maximum-relevance (mRMR)~\citep{peng2005} adds features one by one,
-preferring those related to the label and unrelated to the features already chosen.
+\begin{itemize}
+  \item \textbf{Shape} features describe the outline: size, elongation, roundness.
+  \item \textbf{First-order} features summarise the distribution of the intensities inside the
+        region, such as their mean, range and spread, without regard to position.
+  \item \textbf{Texture} features describe how intensities are arranged. The intensities are first
+        grouped into a small number of grey levels, and a matrix then counts a certain pattern:
+        pairs of neighbouring levels (grey-level co-occurrence matrix, GLCM), runs of equal level
+        along a line (run-length matrix, GLRLM), connected zones of equal level (size-zone matrix,
+        GLSZM), neighbours that depend on a central pixel (dependence matrix, GLDM), or differences
+        from the neighbourhood average (neighbouring grey-tone difference matrix, NGTDM). Each
+        feature is a summary of one of these matrices.
+\end{itemize}
 
-\section{Language models for radiomics and tabular data}
+PyRadiomics is a widely used open implementation~\citep{vangriethuysen2017}. The values depend on
+choices made before the computation, such as the number of grey levels and the physical scale of
+the image, which is why an international initiative has standardised the definitions and asks for
+these settings to be reported~\citep{zwanenburg2020}. Both choices matter for this dataset
+(Section~\ref{sec:methods-extraction}).
+
+\paragraph{Feature selection.} Radiomics yields many correlated features for a modest number of
+cases, so a selection step is usual. Minimum-redundancy maximum-relevance (mRMR)~\citep{peng2005}
+adds features one by one, preferring those related to the label and unrelated to the features
+already chosen.
+
+\section{Classifiers}
+\label{sec:bg-classifiers}
+
+\subsection{Gradient-boosted trees}
+
+Gradient boosting builds a classifier as a sum of small decision trees, each fitted to correct the
+errors of those before it. XGBoost~\citep{chen2016xgboost} is a widely used implementation. Boosted
+trees handle features on different scales and interactions between them, train in seconds on data of
+this size, and are a strong reference: on typical tabular datasets of medium size, tree-based
+models still outperform deep learning~\citep{grinsztajn2022}. A more complex model for tabular
+features therefore has to be compared with them.
+
+\subsection{Language models as classifiers}
 \label{sec:bg-llm}
 
-A row of tabular data can be written as text, ``feature name: value'', and given to a pre-trained
-large language model (LLM). The idea is that the model may link feature names to knowledge acquired in
-pre-training, which a classical model that sees only a column of numbers cannot do. Fine-tuning
-all weights of a large model is expensive; low-rank adaptation (LoRA)~\citep{hu2022lora} trains
-small added matrices instead, and QLoRA~\citep{dettmers2023qlora} does so on a 4-bit copy of the
-frozen model, which makes 7B-parameter models trainable on a single mid-range GPU.
+A large language model (LLM) is a neural network trained to predict the next word of a text on
+very large collections of text. For classification, the output layer that predicts words is replaced
+by a small layer that predicts classes, and the network is trained further on labelled examples
+(\emph{fine-tuning}). A row of tabular data can be given to such a model once it is written as
+text, ``feature name: value''. The hope is that the model links the feature names to knowledge
+acquired in pre-training, which a classical model that sees only a column of numbers cannot do.
 
-\subsection{Ra et al.\ (2025)}
+Fine-tuning all weights of a large model is expensive. Low-rank adaptation
+(LoRA)~\citep{hu2022lora} keeps the original weights fixed and trains small added matrices, and
+QLoRA~\citep{dettmers2023qlora} does so on a copy of the model stored in 4-bit precision, which
+makes models with 7 billion parameters trainable on a single mid-range GPU.
 
-Ra et al.~\citep{ra2025} apply this idea to mammography. They extract 67 PyRadiomics features
-(shape, first-order, GLCM, GLSZM) from segmented masses, select 8 with mRMR, write them as
-sentences, and fine-tune Llama-2-7B with LoRA (rank 16) and a classification head. On
-VinDr-Mammo~\citep{nguyen2023vindr} (235 test images) their model reaches AUC 0.700 against 0.605--0.727 for classical and tabular
-baselines; on INbreast~\citep{moreira2012inbreast}, after retraining on half of the data, 0.862. They also report that
-replacing the feature names with generic labels lowers performance, and that their model can be
-extended to a new feature set without retraining from scratch. This thesis adapts their pipeline
-to thyroid ultrasound; a critical reading of their evaluation is given in
-Section~\ref{sec:disc-llm}.
+\subsection{Measuring discrimination: the AUC}
+
+The main measure in this thesis is the area under the receiver operating characteristic curve
+(AUC). It equals the probability that a randomly chosen malignant nodule receives a higher score
+than a randomly chosen benign one: 0.5 is chance, 1 a perfect ranking. The AUC summarises the whole
+ranking and needs no decision threshold. It does not say how clean the two ends of the ranking are,
+which is what a system that decides only on its most certain cases depends on.
 
 \section{Conformal prediction and risk control}
 \label{sec:bg-conformal}
 
-Conformal prediction~\citep{vovk2005} turns any model score into prediction sets with a
-finite-sample guarantee: the true label lies in the set with probability at least $1 - \alpha$,
-provided the calibration data and the new data are exchangeable. It makes no assumption on the
-model or the data distribution. With two classes, a set is either one label (a decision), both
-labels (``unsure'') or empty, and its guarantee concerns coverage, not the error rate among the
-decisions. Class-conditional (Mondrian) versions give the guarantee separately for each class.
+A classifier's score is not a guarantee: a predicted probability of 3\% does not ensure that 3\% of
+such nodules are cancers. The methods in this section turn scores into decisions with a guarantee,
+using a set of labelled \emph{calibration} cases that the model has not been trained on. They make
+no assumption on the model or on the form of the data distribution.
 
-Selective classification lets a model abstain and bounds the error rate among the cases it does
-decide~\citep{geifman2017}. Learn then Test (LTT)~\citep{angelopoulos2021ltt} generalises this: any
-set of risks, written as expected losses, can be controlled by testing candidate parameters as
-hypotheses on calibration data, with a guarantee that holds with probability $1 - \delta$. Conformal
-risk control~\citep{angelopoulos2024crc} bounds the expected value of a monotone loss, such as the
-share of positives that are missed. Conformal prediction and conformal risk control assume that
-calibration and new data are exchangeable; LTT with binomial $p$-values, as used in this thesis,
-assumes that they are independent and identically distributed (i.i.d.). When the test data are
-shifted, weighted versions can restore the guarantee under covariate shift~\citep{tibshirani2019}.
+\paragraph{Assumption.} What they do assume is that the calibration cases and the future cases come
+from the same source. Formally, conformal prediction and conformal risk control assume
+\emph{exchangeability}: the joint distribution does not change when the cases are reordered. Learn
+then Test with binomial $p$-values, as used in this thesis, assumes the slightly stronger condition
+that the cases are independent and identically distributed (i.i.d.). When the new data are shifted,
+the guarantees are lost, although weighted versions can restore them under covariate
+shift~\citep{tibshirani2019}.
 
-\section{Uncertainty from repeated queries}
-\label{sec:bg-queries}
+\paragraph{Conformal prediction}~\citep{vovk2005} outputs a set of labels that contains the true
+one with probability at least $1 - \alpha$. With two classes, a set is either one label (a
+decision), both labels (``unsure'') or empty. The guarantee concerns coverage, not the error rate
+among the decisions. Class-conditional (Mondrian) versions give it separately for each class.
 
-For language models, a common uncertainty signal is agreement across repeated or perturbed
-queries: self-consistency over sampled answers~\citep{wang2023selfconsistency}, semantic entropy
-over answers with the same meaning~\citep{kuhn2023semantic}, and conformal prediction built on
-sampling frequencies when the model's probabilities are not accessible~\citep{su2024api}. A recent
-scoping review~\citep{ashby2026} finds that such sampling-based signals often outperform those
-based on the model's probabilities, mostly on general language benchmarks. Noorani et
-al.~\citep{noorani2025} study how many queries are needed for a conformal guarantee. Whether these
-findings carry over to a fine-tuned classifier reading radiomics prompts is one of the questions of
-this thesis.
+\paragraph{Selective classification} lets a model abstain and bounds the error rate among the cases
+it does decide~\citep{geifman2017}.
+
+\paragraph{Learn then Test} (LTT)~\citep{angelopoulos2021ltt} generalises this idea. Each candidate
+threshold is treated as a hypothesis, ``this threshold is not safe'', which is tested on the
+calibration data. A threshold is used only if its hypothesis is rejected. With probability at least
+$1 - \delta$ over the calibration data, the risk of the chosen threshold is below the target.
+
+\paragraph{Conformal risk control}~\citep{angelopoulos2024crc} bounds the expected value of a
+monotone loss, such as the share of positives that are missed.
+
+\paragraph{Conformal selection}~\citep{jin2023selection} selects test cases while bounding the
+false discovery rate, the expected share of wrong cases among those selected.
+
+These guarantees answer different questions, and confusing them is easy. The difference that matters
+most here is between the share of cancers \emph{among the nodules called benign}, which concerns a
+patient who has been told ``benign'', and the share \emph{of all cancers} that are called benign,
+which concerns the programme as a whole. The first is harder to bound. Whether the bound holds with
+high probability for one calibration set or only on average over many is the second distinction.

@@ -1,0 +1,28 @@
+== XGBoost (22 features)
+   test: AUC 0.835 [0.793, 0.874], sensitivity 0.711, specificity 0.825, PPV 0.684, NPV 0.843, Brier 0.158, mean probability 0.413 (malignant share 0.347)
+   auto-malignant threshold of the quantile design: None
+   source trainval: 361 test images (122 malignant), AUC 0.864 [0.821, 0.902]; Mondrian: cancers covered 0.951, auto-benign 101 of which malignant 6
+   source test: 77 test images (30 malignant), AUC 0.723 [0.606, 0.831]; Mondrian: cancers covered 0.900, auto-benign 22 of which malignant 3
+   AUC trainval - official test source: +0.140 [+0.020, +0.261]
+
+== LLM (mean of 3 seeds)
+   test: AUC 0.793 [0.746, 0.837], sensitivity 0.684, specificity 0.748, PPV 0.591, NPV 0.817, Brier 0.179, mean probability 0.446 (malignant share 0.347)
+   auto-malignant threshold of the quantile design: 0.8330544150000001
+   source trainval: 361 test images (122 malignant), AUC 0.821 [0.772, 0.864]; Mondrian: cancers covered 0.943, auto-benign 65 of which malignant 7; auto-malignant 42 of which benign 6
+   source test: 77 test images (30 malignant), AUC 0.718 [0.594, 0.833]; Mondrian: cancers covered 0.900, auto-benign 19 of which malignant 3; auto-malignant 1 of which benign 0
+   AUC trainval - official test source: +0.103 [-0.020, +0.240]
+
+== LLM run I (seed 42)
+   test: AUC 0.804 [0.757, 0.847], sensitivity 0.651, specificity 0.769, PPV 0.600, NPV 0.806, Brier 0.171, mean probability 0.434 (malignant share 0.347)
+   auto-malignant threshold of the quantile design: None
+   source trainval: 361 test images (122 malignant), AUC 0.829 [0.782, 0.871]; Mondrian: cancers covered 0.959, auto-benign 58 of which malignant 5
+   source test: 77 test images (30 malignant), AUC 0.730 [0.609, 0.840]; Mondrian: cancers covered 0.867, auto-benign 22 of which malignant 4
+   AUC trainval - official test source: +0.099 [-0.023, +0.234]
+
+== LLM run D (no TI-RADS)
+   test: AUC 0.754 [0.705, 0.800], sensitivity 0.711, specificity 0.671, PPV 0.535, NPV 0.814, Brier 0.197, mean probability 0.449 (malignant share 0.347)
+   auto-malignant threshold of the quantile design: None
+   source trainval: 361 test images (122 malignant), AUC 0.775 [0.721, 0.826]; Mondrian: cancers covered 0.918, auto-benign 73 of which malignant 10
+   source test: 77 test images (30 malignant), AUC 0.673 [0.549, 0.790]; Mondrian: cancers covered 0.867, auto-benign 22 of which malignant 4
+   AUC trainval - official test source: +0.102 [-0.025, +0.237]
+

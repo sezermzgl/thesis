@@ -1,0 +1,137 @@
+\chapter{Related work}
+\label{ch:related}
+
+This chapter reviews published work on the four parts of the thesis: automated diagnosis of
+thyroid nodules, language models for tabular and radiomics data, conformal methods in medical
+imaging, and uncertainty from repeated queries. The last section states what is missing. The
+review is a selection of work close to this thesis, not a systematic review.
+
+\section{Automated diagnosis of thyroid nodules}
+\label{sec:rw-thyroid}
+
+\subsection{Deep learning on large clinical datasets}
+
+The strongest published results come from neural networks trained directly on images from hospital
+archives. Li et al.~\citep{li2019} trained on more than 300,000 images and report an AUC of 0.947
+on internal and 0.908--0.912 on external validation sets, with a specificity above that of skilled
+radiologists. ThyNet~\citep{peng2021} was developed on 18,049 images of 8,339 patients and tested
+in seven hospitals, with the explicit aim of avoiding unnecessary aspirations. Buda et
+al.~\citep{buda2019} trained on 1,377 nodules to recommend biopsy directly; on 99 test nodules their
+model had the same sensitivity as a consensus of three ACR TI-RADS experts and a similar specificity. These studies show what is achievable with
+much more data, and they report average performance: sensitivity, specificity and AUC over a test
+set, rather than a guarantee on the decisions of a deployed rule.
+
+\subsection{Radiomics}
+
+Radiomics studies are smaller, and their results vary widely. Liang et al.~\citep{liang2018} report
+an AUC of 0.931 on 95 validation nodules, above junior radiologists using ACR TI-RADS. Park et al.~\citep{park2021}, with 1,624
+nodules, report 0.85 in training but 0.75 in the test set, and find that combining the radiomics
+score with ACR or American Thyroid Association guidelines reduces unnecessary aspirations. The
+drop from training to test in the larger study is a warning against reading small studies
+optimistically.
+
+Salmanpour et al.~\citep{salmanpour2026} link radiomics to clinical language: their dictionary
+(TU1.0) maps each TI-RADS category to existing PyRadiomics features by expert consensus. The six
+features of this thesis (Section~\ref{sec:methods-clinical}) were organised by category in the
+spirit of that dictionary. The difference is that they are new measurements, of signs such as
+orientation and contrast with the surrounding tissue that PyRadiomics does not compute, rather than
+an interpretation of its existing features.
+
+\subsection{Published results on TN3K}
+\label{sec:rw-tn3k}
+
+Table~\ref{tab:rw-tn3k} collects classification results reported on the official test set of TN3K,
+the dataset of this thesis (Chapter~\ref{ch:dataset}). Networks that read the image reach an AUC of
+0.77--0.81. Methods that use radiomics features, even with the ground-truth masks, reach 0.63--0.70.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Published benign--malignant classification on the official TN3K test set (614 images;
+           mean $\pm$ standard deviation as reported). The numbers are taken from the cited papers
+           and were not reproduced here. The papers use different validation protocols.}
+  \label{tab:rw-tn3k}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}Xllr}
+    \toprule
+    method & input & source & test AUC \\
+    \midrule
+    ResNet18, cross-entropy               & image & \citep{gong2022acl} & $0.773 \pm 0.010$ \\
+    ResNet18, adaptive curriculum learning & image & \citep{gong2022acl} & $0.799 \pm 0.009$ \\
+    direct image classifier               & image & \citep{zhang2026bottleneck} & $0.813 \pm 0.004$ \\
+    radiomic bottleneck model             & image, features predicted & \citep{zhang2026bottleneck} & $0.795 \pm 0.016$ \\
+    radiomics, predicted masks            & features & \citep{zhang2026bottleneck} & $0.698 \pm 0.001$ \\
+    radiomics, ground-truth masks         & features & \citep{zhang2026bottleneck} & $0.687 \pm 0.000$ \\
+    TU1.0~\citep{salmanpour2026}, reimplemented, ground-truth masks & features & \citep{zhang2026bottleneck} & $0.633 \pm 0.017$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Chen et al.~\citep{chen2026pemv} also evaluate on this test set but report accuracy (0.797 for a
+ResNet18 and 0.821 for their method) and no AUC. The results of this thesis are compared with
+these numbers in Section~\ref{sec:disc-published}.
+
+\section{Language models for tabular data and radiomics}
+\label{sec:rw-llm}
+
+LIFT~\citep{dinh2022lift} fine-tunes language models on classification and regression tasks written
+as sentences, without changing their architecture. TabLLM~\citep{hegselmann2023tabllm} serialises
+rows of tables into text and classifies them with few or no labelled examples. Tree-based models
+nevertheless remain a strong reference for medium-sized tabular
+data~\citep{grinsztajn2022}, so a comparison with one is needed before a language model is preferred.
+
+\subsection{Ra et al.\ (2025)}
+\label{sec:rw-ra}
+
+Ra et al.~\citep{ra2025} apply the idea to radiomics in mammography, and their pipeline is the
+starting point of this thesis. They extract 67 PyRadiomics features (shape, first-order, GLCM,
+GLSZM) from segmented masses, select 8 with mRMR, write them as sentences, and fine-tune Llama-2-7B
+with LoRA (rank 16) and a classification head. On VinDr-Mammo~\citep{nguyen2023vindr} (235 test
+images) their model reaches AUC 0.700 against 0.605--0.727 for classical and tabular baselines; on
+INbreast~\citep{moreira2012inbreast}, after retraining on half of the data, 0.862. They also report
+that replacing the feature names with generic labels lowers performance, and that their model can
+be extended to a new feature set without retraining from scratch.
+
+Their study leaves three questions open that this thesis takes up: whether the approach carries
+over to another organ and modality, how it compares with a tabular model evaluated under identical
+conditions and with repeated training runs, and whether its scores can support decisions with a
+guarantee. A critical reading of their evaluation is given in Section~\ref{sec:disc-llm}.
+
+\section{Conformal methods for medical triage}
+\label{sec:rw-conformal}
+
+The closest work in aim is that of Angelopoulos et al.~\citep{angelopoulos2024triage}, who
+introduce \emph{conformal triage} for medical imaging. Their algorithm sorts patients into a
+low-risk, a high-risk and an uncertain group, and guarantees a high negative predictive value in the
+first and a high positive predictive value in the second. On a head CT model it abstained on 14\% of
+the cases. The three-way decision, the two guaranteed quantities and the term \emph{triage} are
+therefore not new here: the risks $R_1$ and $R_2$ of Section~\ref{sec:methods-triage} are one minus
+these two predictive values. What this thesis adds is the application to thyroid ultrasound with
+radiomics features and a language model, a calibration set of a size a single public dataset allows
+(524 nodules), and an analysis of why certification fails there and what weaker guarantees give
+instead.
+
+Other conformal methods relevant here were introduced in Section~\ref{sec:bg-conformal}. They differ
+in what they promise, and Chapter~\ref{ch:results} applies four of them to the same scores so that
+the promises can be compared.
+
+\section{Uncertainty from repeated queries}
+\label{sec:bg-queries}
+
+For language models, a common uncertainty signal is agreement across repeated or perturbed
+queries: self-consistency over sampled answers~\citep{wang2023selfconsistency}, semantic entropy
+over answers with the same meaning~\citep{kuhn2023semantic}, and conformal prediction built on
+sampling frequencies when the model's probabilities are not accessible~\citep{su2024api}. A recent
+scoping review~\citep{ashby2026} finds that such sampling-based signals often outperform those
+based on the model's probabilities, mostly on general language benchmarks. Noorani et
+al.~\citep{noorani2025} study how many queries are needed for a conformal guarantee. Whether these
+findings carry over to a fine-tuned classifier that reads radiomics prompts was one of the
+starting questions of this thesis.
+
+\section{The gap addressed here}
+\label{sec:rw-gap}
+
+In the work reviewed above, thyroid classifiers are reported with average performance and without a
+guarantee on their decisions; language models for radiomics have been tested on mammography only
+and against baselines whose evaluation is open to question; and no application of conformal triage
+to either was found. This thesis combines the three on a public dataset and reports what can and
+cannot be guaranteed.

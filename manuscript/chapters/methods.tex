@@ -1,11 +1,15 @@
-\chapter{Materials and methods}
+\chapter{Methods}
 \label{ch:methods}
+
+This chapter describes how the features are computed, how the models are trained and how the triage
+layer is calibrated. The data and their division are described in Chapter~\ref{ch:dataset}.
 
 The pipeline follows Ra et al.~\citep{ra2025}, adapted from mammography to thyroid ultrasound,
 and adds a triage layer on top. For each image:
 
 \begin{enumerate}
-  \item radiomics features are extracted from the image inside the nodule mask
+  \item radiomics features are extracted from the image inside the nodule mask supplied with
+        the dataset
         (Section~\ref{sec:methods-extraction});
   \item the features are standardised and a small subset is selected, using the training split
         only (Section~\ref{sec:methods-selection});
@@ -34,221 +38,6 @@ Figure~\ref{fig:pipeline} summarises the pipeline. An XGBoost classifier trained
 (Section~\ref{sec:methods-xgb}). All code is in the thesis repository: the triage layer and
 its unit tests in \texttt{conformal\_triage/} and \texttt{tests/}, the experiments in
 \texttt{experiments/}, and one record per experiment in \texttt{runs/}.
-
-\section{Dataset}
-\label{sec:data-tn3k}
-
-TN3K is a public thyroid ultrasound dataset released with the TRFE-Net segmentation
-model~\citep{gong2021tn3k,gong2023trfe}. It contains 3,493 two-dimensional ultrasound images
-from 2,421 patients. Each image comes with a pixel-level segmentation mask of the nodule and a
-single benign or malignant label. The images were acquired with different devices and from
-different views.
-
-The labels are taken from the cytological biopsy
-of the nodule~\citep{gong2022acl}, usually obtained by fine-needle aspiration (FNA), which is the
-clinical reference standard for thyroid nodules. The label therefore records the result of the
-biopsy, not a radiologist's reading of the image. The same authors note that the biopsy result
-does not always agree with the risk suggested by the ultrasound appearance under
-TI-RADS~\citep{gong2022acl,tessler2017}.
-
-The dataset comes with an official split into a set for training and validation (\emph{trainval})
-and a test set, and images from the same patient appear in only one of the two
-(Table~\ref{tab:data-official}).
-
-\begin{table}[ht]
-  \centering
-  \caption{Official TN3K split: images and malignant share per official subset.}
-  \label{tab:data-official}
-  \begin{tabular}{lrrrr}
-    \toprule
-    official subset & images & benign & malignant & malignant share \\
-    \midrule
-    trainval & 2,879 & 1,905 & 974 & 33.8\% \\
-    test     &   614 &   378 & 236 & 38.4\% \\
-    \midrule
-    total    & 3,493 & 2,283 & 1,210 & 34.6\% \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Two properties of the released files matter for the rest of this work:
-
-\begin{itemize}
-  \item \textbf{No physical scale.} The images carry no pixel spacing, so sizes can only be
-        measured in pixels or relative to the image, not in millimetres.
-  \item \textbf{No patient identifiers.} The patient of each image is not released. Images can
-        therefore not be grouped by patient when the data are split again
-        (Section~\ref{sec:data-patients}).
-\end{itemize}
-
-The masks are stored as JPEG files. Because of compression they contain between 16 and 29
-distinct grey values (median 22) instead of two, and they are binarised with a threshold of 127.
-
-\subsection{Image and mask quality control}
-\label{sec:data-qc}
-
-Before feature extraction, every image and mask was checked. All 3,493 images load correctly
-and each mask has the same size as its image. Three findings affect the features
-(Table~\ref{tab:data-qc}).
-
-\begin{table}[ht]
-  \centering
-  \caption{Image and mask checks by official subset (medians or shares of images).}
-  \label{tab:data-qc}
-  \begin{tabular}{lrr}
-    \toprule
-    & trainval & official test \\
-    \midrule
-    image width (pixels)               & 390    & 436 \\
-    image height (pixels)              & 336    & 375 \\
-    nodule area (share of the image)   & 8.6\%  & 7.0\% \\
-    masks with more than one component & 7.8\%  & 11.7\% \\
-    masks touching the image border    & 11.2\% & 5.4\% \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{enumerate}
-  \item \textbf{Image size varies, and official-test images are larger.} Size measured in pixels
-        therefore partly measures the image: the major axis length of the nodule correlates with
-        image width at $r = 0.42$. Image width alone predicts malignancy weakly (AUC 0.57), which
-        points to an acquisition-related confounder. Relative to the image, official-test
-        nodules are slightly \emph{smaller}.
-  \item \textbf{Multi-component masks.} 298 masks consist of more than one region. These images
-        are less often malignant (21.8\% against 35.8\%).
-  \item \textbf{Border-touching masks.} 356 masks touch the image border, so part of the nodule
-        may lie outside the image. These images are also less often malignant (21.9\% against
-        36.1\%).
-\end{enumerate}
-
-How these findings were handled in feature extraction is described in
-Section~\ref{sec:methods-extraction}.
-
-\section{Data split}
-\label{sec:data-split}
-
-\subsection{The official split is not exchangeable}
-\label{sec:data-official}
-
-The conformal methods used in this work (Section~\ref{sec:methods-triage}) assume that the
-calibration nodules and the nodules the rule is later applied to are
-\emph{exchangeable}: informally, that they are drawn from the same distribution. The first
-experiments kept the official test set for reporting and split trainval at random, stratified by
-label, into train (2,015 images), validation (432) and calibration (432).
-
-\paragraph{Classifier two-sample test.} Exchangeability was checked with a classifier two-sample
-test~\citep{lopezpaz2017}. A logistic regression is trained to tell two samples apart from their standardised
-features. Its 5-fold cross-validated AUC is close to 0.5 when the samples come from the same
-distribution. A permutation p-value is computed from 500 random relabellings of the two samples,
-so the smallest possible value is $1/501 \approx 0.002$.
-
-\begin{table}[ht]
-  \centering
-  \caption{Two-sample test on the official split, using the eight features selected in the
-           first experiments.}
-  \label{tab:data-twosample-official}
-  \begin{tabular}{lrr}
-    \toprule
-    comparison & AUC & p-value \\
-    \midrule
-    validation vs calibration (control) & 0.506 & 0.37 \\
-    calibration vs official test        & 0.632 & 0.002 \\
-    \quad benign nodules only           & 0.644 & 0.002 \\
-    \quad malignant nodules only        & 0.633 & 0.002 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Calibration and official test are clearly distinguishable
-(Table~\ref{tab:data-twosample-official}), and the difference holds within each class, so it is
-not explained by the different malignant share. The validation--calibration control is
-consistent with exchangeability, as expected for two random parts of the same set.
-
-\paragraph{Not only image size.} Image size explains part of the difference: image width alone
-separates official-test images from trainval images with AUC 0.77. The revised features
-(Section~\ref{sec:methods-extraction}) express shape relative to the image. If image size were
-the only difference, the two sources should become harder to separate with these features. They
-do not (Table~\ref{tab:data-sources}): the sources differ in ways that size normalisation does
-not remove. The cause is not known; different devices or acquisition periods are possible
-explanations.
-
-\begin{table}[ht]
-  \centering
-  \caption{Two-sample test, trainval (2,879 images) vs official test (614 images). All p-values
-           are 0.002.}
-  \label{tab:data-sources}
-  \begin{tabular}{lr}
-    \toprule
-    features & AUC \\
-    \midrule
-    v1 shape features (pixels)   & 0.654 \\
-    v2 shape features (relative) & 0.709 \\
-    v1, all 67 features          & 0.708 \\
-    v2, all 102 features         & 0.805 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-As a consequence, error rates measured on the official test set describe the behaviour of a
-calibrated rule under distribution shift; they do not test its guarantee.
-
-\subsection{The pooled split}
-\label{sec:data-pooled}
-
-To obtain calibration and test sets from the same distribution, all 3,493 images were pooled and
-split again at random, stratified by label and by official source
-(\texttt{experiments/make\_pooled\_splits.py}, seed 42). The proportions are 60\% train, 12.5\%
-validation, 15\% calibration and 12.5\% test (Table~\ref{tab:data-pooled}). The split is stored
-in \texttt{splits/pooled\_seed42.csv} and is used in all experiments on the pooled split; it is
-called the \emph{main split} below, to distinguish it from the random re-splits of
-Section~\ref{sec:methods-eval}.
-For the ablation of Section~\ref{sec:results-ablation}, the same procedure was repeated with 19
-further seeds.
-
-\begin{table}[ht]
-  \centering
-  \small
-  \caption{Pooled split (seed 42): size, malignant share, share of images from the official test
-           source, and the role of each part.}
-  \label{tab:data-pooled}
-  \begin{tabular}{lrrr>{\raggedright\arraybackslash}p{4.2cm}}
-    \toprule
-    split & images & malignant & from official test & used for \\
-    \midrule
-    train       & 2,095 & 34.6\% & 17.6\% & fitting, scaling, feature selection \\
-    validation  &   436 & 34.6\% & 17.4\% & checkpoint and setting selection \\
-    calibration &   524 & 34.7\% & 17.7\% & conformal thresholds only \\
-    test        &   438 & 34.7\% & 17.6\% & reporting only \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-With the same two-sample test, validation and calibration (AUC 0.476) and calibration and test
-(AUC 0.434, p = 1.0) can no longer be told apart. The guarantees calibrated on this split apply
-to its test set because the parts were assigned at random; the test does not prove
-exchangeability, it only finds no evidence against it. The price is that the test set is no longer an independent
-external sample: it estimates performance on the TN3K population as a whole, a mixture of both
-official sources.
-
-\subsubsection{Patient-level independence}
-\label{sec:data-patients}
-
-The official split keeps each patient in a single subset. Because patient identifiers are not
-released, the pooled split was drawn at image level. Images of the same patient, possibly showing
-the same nodule in different views, can therefore appear in both the training and the test
-split. The same holds for the train, validation and calibration sets of the first experiments,
-which were drawn at image level from trainval.
-
-The share of affected test images is unknown. TN3K has 1,072 more images than patients; under
-the most unfavourable distribution of these repeated images, about 40\% of the test images could
-have an image of the same patient in the training set. This overlap makes the absolute test
-metrics optimistic for previously unseen patients. All models compared on the same split are
-exposed to it, so relative comparisons are less affected, although models that use more
-features may benefit more from it. If overlap affects the triage layer, it is most likely to make
-the lowest and highest scores cleaner; the negative Learn-then-Test result on the auto-benign side
-was obtained despite this, whereas the positive results (the auto-malignant design and the
-guarantee on missed cancers) may be optimistic for unseen patients
-(Section~\ref{sec:disc-limitations}).
 
 \section{Feature engineering}
 \label{sec:methods-features}
@@ -379,8 +168,8 @@ is measured at $-$1.140. \dots
 \end{quote}
 
 The value is the z-score from Section~\ref{sec:methods-selection}, written with three decimals.
-Four formats were compared (Table~\ref{tab:methods-formats}); a fifth is implemented but has not
-been run yet (Section~\ref{sec:future-prompts}).
+Four formats were compared (Table~\ref{tab:methods-formats}); a fifth is implemented but was not
+run (Section~\ref{sec:future-prompts}). A complete prompt is given in Appendix~\ref{app:prompt}.
 
 \begin{table}[ht]
   \centering
@@ -396,14 +185,14 @@ been run yet (Section~\ref{sec:future-prompts}).
     \midrule
     rich & z-score, percentile and a plain-language band, e.g.\ ``lower than
                          typical, meaning a less round, more irregular outline'' \\
-    semantic only (not run yet) & the band and phrase without numbers \\
+    semantic only (not run) & the band and phrase without numbers \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \emph{Decimal} and \emph{z-score} carry the same number; they differ only in saying what the
 number is. \emph{Percentile} replaces the z-score by its rank among the training nodules, which
-removes the information on how extreme a value is. The phrases of the two planned formats
+removes the information on how extreme a value is. The phrases of the last two formats
 describe what a feature measures, never which direction is malignant.
 
 \section{Fine-tuning the language model}
@@ -467,7 +256,7 @@ use, XGBoost is also trained on exactly the features of the best language-model 
 two models' probabilities are combined in three ways: their mean, the mean of their ranks, and a
 logistic regression on the two logits (stacking). The stacker is fitted on the validation split,
 so calibration and test stay untouched and the conformal layer can be applied to the combined
-score as to any other (\texttt{experiments/hybrid\_xgb\_llm.py}).
+score as to any other (\texttt{experiments/\allowbreak hybrid\_\allowbreak xgb\_llm.py}).
 
 \section{Conformal triage layer}
 \label{sec:methods-triage}
@@ -524,6 +313,14 @@ rule makes no automatic decisions.
 The test requires a group that is both large and clean. With $\alpha_1 = \delta = 0.05$, an
 auto-benign group needs at least 59 nodules with no cancer, 93 with one cancer, 124 with two and
 153 with three to be certified.
+
+\paragraph{Example.} Suppose 59 calibration nodules fall below $t$ and none is a cancer. If the true
+share of cancers below $t$ were 5\%, a group of 59 without any cancer would occur with probability
+$0.95^{59} = 0.048$, and with a higher true share even more rarely. This is below $\delta = 0.05$,
+so the hypothesis that the threshold is unsafe is rejected and $t$ is certified. With 58 nodules the
+probability is $0.95^{58} = 0.051$, and $t$ is not certified although no error was seen. Failing to
+certify therefore does not show that a threshold is unsafe; it means that the evidence is not
+sufficient.
 
 For the softmax probability the candidates are $t \in \{0.05, 0.10, \dots, 0.45\}$ and
 $u \in \{0.95, 0.90, \dots, 0.55\}$. Any order fixed without the calibration data keeps the
@@ -643,7 +440,15 @@ simulated scores with known labels (\texttt{experiments/\allowbreak conformal\_s
         calibration, and the main setting was chosen after these results were seen. Within each
         run the thresholds are set without the test set.
   \item \textbf{Classification.} The main measure is the area under the ROC curve (AUC), computed
-        from the predicted probability. Accuracy and sensitivity use the 0.5 threshold.
+        from the predicted probability. Four measures use the 0.5 threshold: sensitivity (share of
+        cancers called malignant), specificity (share of benign nodules called benign), and the
+        positive and negative predictive values (share of the malignant and of the benign calls that
+        are correct). The Brier score is the mean squared difference between the probability and the
+        outcome, so lower is better. Intervals for a single AUC are 95\% percentile intervals over
+        2,000 bootstrap resamples of the test nodules.
+  \item \textbf{Official source.} Performance on the pooled test set is also reported separately
+        for the images from each official source. This analysis was added after all others and is
+        exploratory (script: \texttt{source\_breakdown.py}).
   \item \textbf{Comparing two runs.} Differences in AUC are given with a 95\% paired bootstrap
         percentile interval~\citep{efron1993}: the same nodules are resampled 2,000 times and the AUC difference of the two
         runs is recomputed on each resample.
@@ -658,7 +463,7 @@ simulated scores with known labels (\texttt{experiments/\allowbreak conformal\_s
   \item \textbf{Conformal coverage over re-splits.} A single test split shows one realisation of
         a guarantee that holds on average. With the model fixed, calibration and test are pooled
         and randomly re-split 4,000 times (same sizes and class proportions), and the conformal
-        thresholds are recomputed each time (\texttt{experiments/conformal\_checks.py}). The
+        thresholds are recomputed each time (\texttt{experiments/\allowbreak conformal\_\allowbreak checks.py}). The
         Learn-then-Test design and conformal selection are evaluated in the same way over 2,000
         re-splits.
   \item \textbf{Ablation.} The contribution of the split, the feature extraction and the

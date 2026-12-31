@@ -8,12 +8,13 @@ improve; six features computed from TI-RADS signs give the largest and most robu
 three seeds the model reaches a test AUC of 0.785. A tabular model on the same features remains
 about 0.05 AUC ahead, and there is no evidence that the language model adds information to it. An ablation over random
 splits shows that the feature gains are real on data from one distribution but do not reach the
-second official source.
+second official source. On the official test set, published networks that read the image directly
+perform better than any model of this thesis.
 
 For the triage layer, the planned Learn-then-Test procedure certified no automatic decision. A
 revised design, specified after this result, certifies the automatic malignant calls of the
-seed-averaged language model in almost every re-split of calibration and test, a result that still
-needs confirmation on new data, while the automatic benign calls, which require at most 5\% cancers with 95\% confidence,
+seed-averaged language model in almost every re-split of calibration and test. Its margin to the
+20\% target is narrow, and the result still needs confirmation on new data. Meanwhile, the automatic benign calls, which require at most 5\% cancers with 95\% confidence,
 remain out of reach of every model tried. Weaker guarantees, on the share of missed cancers or on
 the average share of cancers among the benign calls, are attainable, but they leave enough cancers
 among the benign calls that a biopsy would still be indicated. A valid statistical guarantee is not
@@ -45,7 +46,7 @@ All conformal numbers come from one calibration set of 524 nodules. The re-split
 retraining on several random splits would add the variation of the model itself and would give
 the expected share of cancers among the automatic benign calls with an honest range.
 
-\subsection{Prompt variants not yet run}
+\subsection{Prompt variants not run}
 \label{sec:future-prompts}
 
 \begin{itemize}
@@ -71,6 +72,14 @@ language model can make automatic benign decisions under this weaker guarantee.
 A second thyroid ultrasound dataset, ThyroidXL~\citep{duong2025thyroidxl}, will be used separately, not merged with TN3K. It can show whether the gain
 from the TI-RADS-motivated features and the gap between the language model and XGBoost hold on
 other data and, with more calibration nodules, whether the triage guarantee becomes reachable.
+
+\subsection{An image-based score}
+
+The triage layer works with any score. Training an image-based network on the same pooled split and
+passing its probabilities through the same calibration would show whether the automatic benign calls
+fail because of the radiomics features or because of the amount of calibration data. Combining the
+network with the TI-RADS-motivated features would show whether these still add information when the
+image itself is available.
 
 \subsection{Inputs a tabular model cannot use}
 

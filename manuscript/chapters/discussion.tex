@@ -136,7 +136,29 @@ With their backbone and training settings on TN3K (run G: Llama-2-7B, learning r
 LoRA on all linear layers, 16 features instead of 8), the test AUC is 0.731, below Qwen2.5-1.5B
 (0.754) and XGBoost with the same features (0.805). The results of this thesis support a cautious
 reading of theirs: a language model can classify radiomics prompts, but in this setting it stays
-below a tabular model evaluated on the same split, without adding information to it.
+below a tabular model evaluated on the same split, with no evidence that it adds information to it.
+
+\section{Comparison with published results}
+\label{sec:disc-published}
+
+The headline AUC of 0.835 comes from the pooled split and must not be compared with published
+results on the official TN3K test set. The comparable numbers are those obtained here on the official
+split: 0.679--0.712 for XGBoost, depending on the features, and 0.661 for the seed-averaged
+language model. Published networks that read the image reach
+0.77--0.81 on the same 614 images (Table~\ref{tab:rw-tn3k}). \textbf{The classifiers of this
+thesis are therefore clearly weaker than image-based networks on the official test set.} They are in
+the range of the published methods that use radiomics features as input (0.63--0.70).
+
+The comparison is approximate. The published models were trained on somewhat more images, up to
+2,303 against 2,015 here, because part of the data was set aside here for calibration. Even so, the
+pattern across studies suggests that a fixed set of radiomics features loses information that a network
+finds in the image. No image-based network was trained in this thesis, so the comparison under
+identical conditions is missing.
+
+This affects how the triage results are read. The triage layer accepts any score, and the failure
+to certify benign calls was shown for the models tried, not for the best model possible on TN3K. An
+image-based network may have a cleaner low-score tail. Whether it is clean enough is an open
+question (Section~\ref{sec:future}).
 
 \section{Limitations}
 \label{sec:disc-limitations}
@@ -178,11 +200,30 @@ below a tabular model evaluated on the same split, without adding information to
   \item \textbf{Prevalence.} With 35\% cancers, TN3K is a referral (FNA) population. Risks
         defined among the automatic decisions, such as $R_1$, depend on prevalence and would be
         easier to meet, and different, in a screening population.
-  \item \textbf{One dataset.} All results come from TN3K.
+  \item \textbf{One dataset, two sources.} All results come from TN3K. Within it, performance is
+        lower on the images from the official test source (Section~\ref{sec:results-source}), and the
+        guarantees hold for the mixture of the two sources, not for each of them.
+  \item \textbf{No image-based baseline.} No network was trained on the images themselves, and
+        published ones perform better on the official test set (Section~\ref{sec:disc-published}).
+  \item \textbf{Masks taken as given.} All features use the masks supplied with the dataset. The
+        effect of a different or automatic outline was not measured, although shape and margin
+        features depend directly on it.
+  \item \textbf{Labels and provenance.} The labels rest on biopsy results that could not be checked
+        and that contain some error, and the origin of the images is only partly documented
+        (Section~\ref{sec:data-labels}).
+  \item \textbf{Marks on the images.} Diameter marks drawn on some images were not removed, and their
+        effect on the features was not measured.
+  \item \textbf{Narrow margin of the certified rule.} The automatic malignant rule passed on
+        calibration with 8\% benign nodules, but the share was 14\% on test and 27\% on validation,
+        and 16\% over all three (Section~\ref{sec:results-ltt-design}). The true share may lie close to the
+        20\% target.
+  \item \textbf{Software versions.} Package versions were not pinned, so an exact numerical
+        repetition of the training runs cannot be guaranteed. The saved probabilities allow all
+        analyses after training to be repeated.
   \item \textbf{Transfer shown with XGBoost.} The language model was run on the official split with
         the v1 features only; that the revised and TI-RADS-motivated features do not transfer to
         the official test source is shown with XGBoost.
   \item \textbf{Exploratory analyses.} The miss-rate variant, the validation-ordered LTT, the
-        quantile design, the re-split analysis and conformal selection were added after the main
-        results.
+        quantile design, the re-split analysis, conformal selection and the breakdown by official
+        source were added after the main results.
 \end{itemize}
